@@ -12894,3 +12894,30 @@ a.ms-maat:hover {
 .td-lev dd {
   overflow-wrap: anywhere;
 }
+
+/* Controle van 10-12-2026 (tester): de knop van de hulpkaart "Twijfelt u tussen modellen?" past altijd
+   in de kaart, ook in de smalle tegelkolommen op gsm en tablet */
+.v4-help {
+  min-width: 0;
+}
+.v4-help .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+@media (max-width: 860px) {
+  .v4-help {
+    padding: 18px 14px;
+  }
+  .v4-help .btn {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+/* een bereik ("4,1 - 11,2 kW") op de pagina van een buitenunit is geen knop: gewone tekst */
+.device-kw-groot .kw-maten span.bereik {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-weight: 400;
+}

@@ -12,7 +12,7 @@
 // - past: de naam van de buitenunit in de regel "Past op de ..." op de kaart.
 // - hoort: eigen zin onder de titel (anders een standaardzin).
 // Bron: de rijen "Combineerbaar met" en "Multi-split" op de kaarten en de
-// indeling van de leverancier (Nova Air); Daikin uit de typenamen van de
+// indeling van de leverancier; Daikin uit de typenamen van de
 // MXM- en MXF-reeks. Geen prijzen in dit bestand.
 // =====================================================================
 var RT_MULTI = [
@@ -42,7 +42,7 @@ var RT_MULTI = [
     merk: "me",
     titel: "Mitsubishi Electric MXZ-F",
     past: "Mitsubishi Electric MXZ-F-buitenunit",
-    maten: [[2, "4,2", "MXZ-2F42VF"], [2, "5,3", "MXZ-2F53VF"], [3, "5,4", "MXZ-3F54VF"], [3, "6,8", "MXZ-3F68VF"], [4, "7,2", "MXZ-4F72VF"], [4, "8,0", "MXZ-4F80VF"], [4, "8,3", "MXZ-4F83VF"], [5, "10,2", "MXZ-5F102VF"], [6, "12,0", "MXZ-6F120VF"], [6, "12,2", "MXZ-6F122VF"]],
+    maten: [[2, "4,2", "MXZ-2F42VF"], [2, "5,3", "MXZ-2F53VF"], [3, "5,4", "MXZ-3F54VF"], [3, "6,8", "MXZ-3F68VF"], [4, "7,2", "MXZ-4F72VF"], [4, "8,0", "MXZ-4F80VF"], [4, "8,3", "MXZ-4F83VF"], [5, "10,2", "MXZ-5F102VF"], [6, "12,2", "MXZ-6F122VF"]],
   },
   {
     id: "me-mxz-ha",

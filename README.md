@@ -113,6 +113,15 @@ Rim: "neem alle specificaties van alle toestellen over zoals ze staan bij Nova A
 - **Niet overgenomen**: prijzen, de verkoopteksten van de leverancier, duosplit-pakketten, toebehoren, losse zakelijke binnenunits, oudere LG-binnenunits (PC, S-ET) en merken die Rim niet voert. De multi-split buitenunits (`js/multi.js`) kwamen al overeen met de leverancier.
 - Oude adressen van samengevoegde kaarten (bv. `#toestel-mhi-cassette-4-weg-fdtc-fdt`) openen de nieuwe pagina (`OUDE_NAMEN` in `js/main.js`).
 
+**Regels van de controle (10-12-2026)**, allemaal in `maak.py`, `norm.py` en `kaarten.py`:
+
+- Staat in een blok van de leverancier het koelvermogen van een heel ander vermogen (meer dan 20 % ernaast), dan blijft het hele blok weg (het is van een ander toestel gekopieerd). Ligt het er dichtbij, dan blijft enkel die regel weg.
+- Een energielabel moet passen bij SEER (koelen) of SCOP (verwarmen). Verschillen twee bronnen, dan beslist het cijfer; past geen van beide, dan blijft het label weg. Boven 12 kW bestaat geen energielabel. Twee verschillende SEER- of SCOP-waarden in één uitvoering: allemaal weg.
+- 3-fase wordt in de naam en in de typenaam gezocht; "-3ph" achteraan een typenaam valt weg (het staat apart bij de uitvoering).
+- `KW_ANDERS` (vermogen in de naam dat niet klopt met de eigen fiche), `BINNEN_NIET` (maten die pas na navraag als multi-binnenunit op de site komen) en `SCHRAP` (losse regels die aantoonbaar fout zijn) in `maak.py`; `TEKST` en `WEG_RIJ` (teksten op de kaarten) in `kaarten.py`. Een nieuwe fout bij de leverancier komt in een van die lijsten, niet met de hand in `index.html`.
+- Schrijfwijze: geen punt achteraan, een spatie voor A, V, Hz, m en W, geen onzichtbare tekens; regels over zelfplaatsing, artikelnummer, levering en dergelijke worden niet overgenomen.
+- Proefdraai zonder de site te wijzigen: `python kaarten.py ../.. <andere map>`. De versies van voor de controle staan als `*-voor-controle.py` en `uit-voor-controle/` in dezelfde map.
+
 ## Keuzehulp (vroeger prijsadvies)
 
 **Sinds 6-11-2026 staan er geen prijzen voor toestellen of plaatsingen op de site** (Rim: "de prijs wordt besproken na het plaatsbezoek"; later komt er misschien een eigen groothandel met een prijslijst voor bedrijven). Zet nergens opnieuw een bedrag. Enkel onderhoud (€ 100 tot € 150 excl. btw) staat er nog (Rims keuze, vraag 100).

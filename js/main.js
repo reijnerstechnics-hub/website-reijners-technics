@@ -2892,7 +2892,7 @@ function rtKwVoorKeuze(maten, k) {
     // label (split of niet): op de computer over de foto, op de gsm naast de foto
     var groep = rtGroep(card.dataset.type);
     var foto = card.querySelector(".device-photo");
-    var badge = el("span", "device-badge badge-" + groep, BADGES[groep]);
+    var badge = el("span", "device-badge badge-" + groep, groep === "split" && !heeft(card, "single") ? "Binnenunit" : BADGES[groep]);
     card.insertBefore(badge, foto ? foto.nextSibling : card.firstChild);
     // en een zin in gewone taal onder de naam, met daaronder het vermogen
     var wie = voorWie(card);
@@ -3435,7 +3435,7 @@ function rtKwVoorKeuze(maten, k) {
     info.appendChild(h1);
     var groep = rtGroep(card.dataset.type);
     var tags = el("div", "td-tags");
-    tags.appendChild(el("span", "td-tag-" + groep, BADGES[groep]));
+    tags.appendChild(el("span", "td-tag-" + groep, groep === "split" && !heeft(card, "single") ? "Binnenunit" : BADGES[groep]));
     if (card.dataset.type !== "buiten") tags.appendChild(el("span", null, TYPES[card.dataset.type] || ""));
     if (heeft(card, "single")) tags.appendChild(el("span", null, "Single-split"));
     if (heeft(card, "multi")) tags.appendChild(el("span", null, card.dataset.type === "buiten" ? "Voor multi-split" : "Multi-split"));
@@ -3567,6 +3567,15 @@ function rtKwVoorKeuze(maten, k) {
           return a - b;
         });
         var zonderBuiten = card.dataset.type === "monoblock" || card.dataset.type === "mobiel";
+        // geen enkele uitvoering met gegevens (controle van 10-12-2026): een leeg blok helpt de klant niet
+        if (
+          !data.v.some(function (u) {
+            return u.r.length;
+          })
+        ) {
+          lev.hidden = true;
+          return;
+        }
         lev.appendChild(el("h2", null, kws.length > 1 ? "Alle gegevens per vermogen" : "Alle gegevens"));
         var knoppen = el("div", "td-lev-kw");
         if (kws.length > 1) {
@@ -3604,23 +3613,29 @@ function rtKwVoorKeuze(maten, k) {
         var uitvKeuze = {}; // de uitvoering die de bezoeker zelf koos, per vermogen
         // de kleur op de site ("zwart") naast de naam bij de leverancier ("onyx black")
         function kleurWoord(s) {
-          var ENG = { black: "zwart", white: "wit", silver: "zilver", red: "rood", wood: "hout", pearl: "parel", grey: "grijs", gray: "grijs" };
-          return s
-            .toLowerCase()
-            .replace(/[a-z]+/g, function (w) {
-              return ENG[w] || w;
-            })
-            .replace(/[^a-z]/g, "");
+          s = (s || "").toLowerCase();
+          if (/zwart[- ]?wit|black[- ]?white/.test(s)) return "zwartwit";
+          if (/parel|pearl/.test(s)) return "parelwit";
+          if (/robijn|ruby|rood|red/.test(s)) return "rood";
+          if (/hout|wood/.test(s)) return "hout";
+          if (/titan/.test(s)) return "titanium";
+          if (/zilver|silver/.test(s)) return "zilver";
+          if (/zwart|black/.test(s)) return "zwart";
+          if (/wit|white/.test(s)) return "wit";
+          return s.replace(/[^a-z]/g, "");
         }
+        // in de keuzelijst dezelfde namen als bij de kleurbolletjes
+        var KLEUR_NL = { "natural white": "wit", "pearl white": "parelwit", "onyx black": "zwart", "ruby red": "robijnrood" };
         function naamUitv(u, fases, metType) {
           var d = [zonderBuiten ? "Toestel" : u.rol === "set" ? "Set met buitenunit" : "Losse binnenunit voor multi-split"];
-          if (u.kleur) d.push(u.kleur);
+          if (u.kleur) d.push(KLEUR_NL[u.kleur] || u.kleur);
           if (u.f3) d.push("3-fase");
           else if (fases) d.push("1-fase");
           if (metType && u.type) d.push(u.type);
           return d.join(" · ");
         }
-        tekenLev = function () {
+        tekenLev = function (nieuweKleur) {
+          if (nieuweKleur === true) uitvKeuze = {}; // een kleur aangetikt: die telt weer, ook na een eigen keuze in de lijst
           var n = gekozen !== null && kws.indexOf(gekozen) !== -1 ? gekozen : levKw !== null ? levKw : kws[0];
           levKw = n;
           Array.prototype.forEach.call(knoppen.children, function (b) {
@@ -3649,12 +3664,18 @@ function rtKwVoorKeuze(maten, k) {
           keuze.hidden = lijst.length < 2;
           // welke uitvoering: wat de bezoeker koos, anders de gekozen kleur, anders de eerste met gegevens
           var k = uitvKeuze.hasOwnProperty(n) ? uitvKeuze[n] : -1;
-          if (k < 0 && kleur)
+          // de kleur van het actieve bolletje (ook het eerste); bij gelijke kleur de uitvoering met de meeste gegevens
+          var bol = media.querySelector(".color-swatch.active");
+          var mijn = kleurWoord(kleur || (bol ? (bol.getAttribute("aria-label") || "").replace(/\s*\(.*\)/, "") : ""));
+          if (k < 0 && mijn) {
+            var meeste = -1;
             lijst.forEach(function (u, i) {
-              var kl = kleurWoord(u.kleur || "");
-              var mijn = kleurWoord(kleur);
-              if (k < 0 && kl && u.r.length && (mijn.indexOf(kl) !== -1 || kl.indexOf(mijn) !== -1)) k = i;
+              if (kleurWoord(u.kleur) === mijn && u.r.length > meeste) {
+                meeste = u.r.length;
+                k = i;
+              }
             });
+          }
           if (k < 0)
             lijst.forEach(function (u, i) {
               if (k < 0 && u.r.length) k = i;
@@ -3743,7 +3764,7 @@ function rtKwVoorKeuze(maten, k) {
       sw.addEventListener("click", function () {
         kleur = kleurNaam(sw);
         werkBij();
-        if (tekenLev) tekenLev();
+        if (tekenLev) tekenLev(true);
       });
     });
     var actieveKleur = media.querySelector(".color-swatch.active");

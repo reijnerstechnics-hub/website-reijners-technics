@@ -68,7 +68,7 @@ var RT_PRIJZEN = {
     { merk: "LG", model: "LG Artcool LCD Gallery Premium", naam: "Artcool LCD Gallery", multi: "lg-multif",
       maten: { "2.5": [1, 1], "3.5": [1, 1] } },
     { merk: "LG", model: "LG Vloermodel UQ-reeks", naam: "Vloermodel UQ", multi: "lg-multif",
-      maten: { "2.6": [1, 1], "3.5": [1, 1], "4.6": [1, 1] } },
+      maten: { "2.6": [1, 1], "3.5": [1, 1], "5.0": [1, 1] } },
     { merk: "LG", model: "LG Standard Plus Smart Inverter Multi · PM15SP", naam: "Standard Plus multi", multi: "lg-multif",
       maten: { "4.2": [null, 1] } },
     { merk: "LG", model: "LG Cassette 4-weg Compact", naam: "Cassette 4-weg", multi: "lg-multif",
@@ -120,7 +120,7 @@ var RT_PRIJZEN = {
     { merk: "Mitsubishi Heavy Industries", model: "MHI Plafondmodel FDE Hyper Inverter", naam: "Plafondmodel FDE", multi: null,
       maten: { "4.0": [1, null], "5.0": [1, null], "6.0": [1, null], "7.1": [1, null], "10.0": [1, null], "12.5": [1, null], "14.0": [1, null] } },
     { merk: "Toshiba", model: "Toshiba Yukai", naam: "Yukai", multi: "toshiba-multi",
-      maten: { "2.3": [null, 1], "2.5": [1, null], "3.3": [1, null], "3.6": [null, 1], "4.5": [1, null], "4.6": [null, 1], "5.0": [1, null], "7.0": [1, null] } },
+      maten: { "2.3": [null, 1], "2.5": [1, null], "3.3": [1, null], "3.6": [null, 1], "4.2": [1, null], "4.6": [null, 1], "5.0": [1, null], "6.5": [1, null] } },
     { merk: "Toshiba", model: "Toshiba Haori", naam: "Haori", multi: "toshiba-multi",
       maten: { "2.5": [1, 1], "3.5": [1, 1], "4.6": [1, 1] } },
     { merk: "Toshiba", model: "Toshiba Daiseikai 10", naam: "Daiseikai 10", multi: "toshiba-multi",
@@ -140,7 +140,7 @@ var RT_PRIJZEN = {
     { merk: "Toshiba", model: "Toshiba Zuilmodel Digital Inverter", naam: "Zuilmodel", multi: null,
       maten: { "5.0": [1, null], "6.7": [1, null], "9.5": [1, null], "12.1": [1, null] } },
 
-    // Daikin: comfycool.be (excl. btw) x 1,15
+    // Daikin
     { merk: "Daikin", model: "Daikin Sensira", naam: "Sensira", multi: null,
       maten: { "2.0": [1, null], "2.5": [1, null], "3.5": [1, null], "5.0": [1, null], "6.0": [1, null], "7.1": [1, null] } },
     { merk: "Daikin", model: "Daikin FTXF-F", naam: "FTXF-F", multi: null,
