@@ -2067,7 +2067,67 @@ function rtKwVoorKeuze(maten, k) {
   }
   // de foto van enkel de binnenunit uit js/toestel-media.js (leeg: er is er geen)
   var BINNEN_LABEL = [/^Vooraanzicht$/, /^Binnenunit/, /^Klep dicht$/, /^(Cassette|Kanaalunit|Plafondunit)/];
+  // Rim, 10-12-2026: "bij de multi's staat bij de zwarte LG het bedieningskastje voor de binnenunit ... de
+  // binnenunits moeten altijd goed te zien zijn". Elke binnenunit heeft daarom een eigen foto voor de lijst
+  // "Meerdere kamers": assets/img/b-<slug>.webp (600 x 450), enkel de binnenunit, zonder buitenunit of
+  // afstandsbediening en zonder witte rand, uitgesneden uit de echte merkfoto
+  // (voorbeeld/multi-fotos-2026-12-10/maak.py). Een nieuw toestel zonder zo'n foto valt terug op js/toestel-media.js.
+  var BINNEN_EIGEN = [
+    "daikin-comfora",
+    "daikin-emura",
+    "daikin-perfera",
+    "daikin-perfera-vloermodel",
+    "daikin-sensira-ctxf-c-multi-split-binnenunit",
+    "daikin-stylish",
+    "lg-artcool-ai-air-mirror",
+    "lg-artcool-ai-matt-black",
+    "lg-artcool-gallery-special",
+    "lg-artcool-lcd-gallery-premium",
+    "lg-cassette-1-weg-mt-serie-multi-split-binnenunit",
+    "lg-cassette-4-weg-compact",
+    "lg-deluxe-ai-h-serie",
+    "lg-dualcool-ai-air-special-smart-inverter",
+    "lg-dualcool-comfort-special-e-ez-serie",
+    "lg-kanaalunit-low-static",
+    "lg-kanaalunit-mid-static-compact",
+    "lg-standard-2-ms07et-multi-split-binnenunit",
+    "lg-standard-plus-dualcool-special-p-pz-serie",
+    "lg-standard-plus-smart-inverter-multi-pm15sp",
+    "lg-vloermodel-uq-reeks",
+    "mhi-cassette-4-weg-fdtc-hyper-inverter",
+    "mhi-diamond-vloermodel",
+    "mhi-kanaalunit-premium",
+    "mhi-zs-premium",
+    "mhi-zsp-standard",
+    "mhi-zsx-diamond-hyper",
+    "mitsubishi-electric-cassette-4-weg-slz-m",
+    "mitsubishi-electric-kanaalunit-sez-m",
+    "mitsubishi-electric-mfz-kt-vloermodel",
+    "mitsubishi-electric-mlz-kp-cassette-1-weg",
+    "mitsubishi-electric-msz-ay-compact",
+    "mitsubishi-electric-msz-ef-premium-design",
+    "mitsubishi-electric-msz-hr-instapreeks",
+    "mitsubishi-electric-msz-ln-diamond",
+    "mitsubishi-electric-ninja-hyper-msz-ft",
+    "mitsubishi-electric-sfz-m-inbouwvloermodel",
+    "nuova-cassette-nct-serie",
+    "nuova-infinity-ai-smart",
+    "nuova-kanaalunit-nduct-serie",
+    "nuova-premium-inverter",
+    "nuova-stellar-inverter",
+    "nuova-vloermodel",
+    "toshiba-bi-flow-vloermodel",
+    "toshiba-cassette-multi-split-binnenunit",
+    "toshiba-daiseikai-10",
+    "toshiba-haori",
+    "toshiba-kanaalunit-multi-split-binnenunit",
+    "toshiba-shorai-curve",
+    "toshiba-shorai-edge-kazumi",
+    "toshiba-yukai",
+    "toshiba-yukai-plus"
+  ];
   function binnenFoto(c) {
+    if (BINNEN_EIGEN.indexOf(c.dataset.slug) !== -1) return "assets/img/b-" + c.dataset.slug + ".webp";
     var cta = c.querySelector(".device-cta");
     var m = cta && window.RT_MEDIA ? window.RT_MEDIA[cta.dataset.model] || window.RT_MEDIA[c.dataset.mediaVan] : null;
     var fotos = (m && m.fotos) || [];
