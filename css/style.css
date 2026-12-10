@@ -12337,41 +12337,37 @@ section.pc-catalog {
   font-size: 1.05rem;
 }
 .soort-balk {
+  /* Rim, 10-12-2026 (vraag 161, voorbeeld 2 "Onderlijnd"): de balk met tekeningen en een donker vak zag er
+     "heel AI-gemaakt" uit. Nu enkel tekst tussen twee dunne lijnen, de keuze met een gouden streep eronder. */
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 16px;
-  background: var(--surface);
-  border: 2px solid var(--ink);
-  border-radius: 16px;
-  overflow: hidden;
+  border-top: 1px solid #cfc6b4;
+  border-bottom: 1px solid #cfc6b4;
 }
 .soort-balk button {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
   min-height: 68px;
-  padding: 10px 14px;
+  padding: 12px 10px 16px;
   border: 0;
   border-right: 1px solid var(--line);
   background: none;
   font: inherit;
-  color: var(--ink);
-  text-align: left;
+  color: var(--muted);
+  text-align: center;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 .soort-balk button:last-child {
   border-right: 0;
 }
-.soort-balk svg {
-  flex: none;
-  width: 50px;
-  height: 34px;
-}
 .soort-balk b {
   display: block;
   font-family: var(--font-kop);
-  font-size: 1.02rem;
+  font-size: 1.08rem;
   line-height: 1.25;
 }
 .soort-balk small {
@@ -12382,18 +12378,27 @@ section.pc-catalog {
   color: var(--muted);
 }
 .soort-balk button:hover {
-  background: var(--gold-tint);
+  background: rgba(220, 154, 44, 0.1);
+  color: var(--ink);
 }
 .soort-balk button:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 .soort-balk button[aria-pressed="true"] {
-  background: var(--ink);
-  color: #fff;
+  color: var(--ink);
 }
 .soort-balk button[aria-pressed="true"] small {
-  color: #d6dde4;
+  color: var(--gold-text);
+}
+.soort-balk button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 5px;
+  background: var(--gold);
 }
 .soort-zin {
   max-width: 62em;
@@ -12433,16 +12438,11 @@ section.pc-catalog {
 }
 @media (max-width: 480px) {
   .soort-balk button {
-    gap: 8px;
-    min-height: 64px;
-    padding: 8px 10px;
-  }
-  .soort-balk svg {
-    width: 36px;
-    height: 24px;
+    min-height: 62px;
+    padding: 10px 6px 14px;
   }
   .soort-balk b {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
   }
   .soort-balk small {
     font-size: 0.74rem;
