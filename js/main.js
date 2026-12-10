@@ -1732,6 +1732,7 @@ function rtKwVoorKeuze(maten, k) {
       grid.className = "devices";
       hier.forEach(function (c) {
         grid.appendChild(c);
+        c._thuis = grid; // de eigen plek, om terug te keren uit de multi-split-lijst
       });
       blk.appendChild(sub);
       blk.appendChild(grid);
@@ -1776,20 +1777,423 @@ function rtKwVoorKeuze(maten, k) {
     { kop: "Zonder buitenunit", sub: "alles zit in één toestel" },
     { id: "monoblock", label: "Monoblock (vaste airco)", test: soort("monoblock") },
     { id: "mobiel", label: "Mobiele airco's", test: soort("mobiel") },
-    { kop: "Voor hoeveel kamers?", sub: "multi-split: meerdere binnenunits op één buitenunit" },
-    { id: "single", label: "Eén kamer (single-split)", test: function (c) { return heeft(c, "single"); } },
-    { id: "multi", label: "Meerdere kamers (multi-split)", test: function (c) { return heeft(c, "multi") && c.dataset.type !== "buiten"; } },
-    { kop: "Losse onderdelen" },
-    { id: "buiten", label: "Multi-split buitenunits", test: soort("buiten") },
+    // zoek: enkel tijdens een zoekopdracht. Anders kiest de bezoeker dit met de balk (zie hieronder).
+    { kop: "Voor hoeveel kamers?", sub: "multi-split: meerdere binnenunits op één buitenunit", zoek: true },
+    { id: "single", label: "Eén kamer (single-split)", zoek: true, test: function (c) { return heeft(c, "single"); } },
+    { id: "multi", label: "Meerdere kamers (multi-split)", zoek: true, test: function (c) { return heeft(c, "multi") && c.dataset.type !== "buiten"; } },
+    { kop: "Losse onderdelen", zoek: true },
+    { id: "buiten", label: "Multi-split buitenunits", zoek: true, test: soort("buiten") },
   ];
   function zoekCat(id) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i];
     return CATS[0];
   }
 
-  var state = { merk: null, cat: "alle", q: "", kw: null };
+  var state = { soort: "een", merk: null, cat: "alle", q: "", kw: null };
+
+  // ---------- DE BALK MET VIER KEUZES (Rim, 10-12-2026, zoals bij de groothandel) ----------
+  // een: single-split voor thuis (wand- en vloermodellen) · meer: multi-split, per buitenunit
+  // de binnenunits die erop passen (js/multi.js en data-systeem op de kaart) · zaak: cassette,
+  // kanaalunit, plafond- en zuilmodel en de commerciële modellen · zonder: monoblock en mobiel.
+  // Tijdens het zoeken telt de keuze niet mee: zoeken gaat altijd door alle toestellen.
+  var SOORT_ZIN = {
+    een: "<b>Single-split:</b> één binnenunit in de kamer en één buitenunit aan de gevel. Elk model staat hieronder in elk vermogen (kW): kies de tegel die bij uw kamer past.",
+    meer: "<b>Multi-split:</b> in elke kamer een binnenunit, en samen maar één buitenunit aan de gevel. Kies eerst per kamer een binnenunit, daarna de buitenunit voor het aantal kamers.",
+    zaak: "<b>Zakelijk:</b> toestellen voor een winkel, kantoor of grote ruimte: in het plafond, uit het zicht of als zuil.",
+    zonder: "<b>Zonder buitenunit:</b> alles zit in één toestel. Een oplossing waar een buitenunit niet mag of niet kan.",
+  };
+  var SYS = {}; // de multi-split-systemen uit js/multi.js, per id
+  (window.RT_MULTI || []).forEach(function (s) {
+    SYS[s.id] = s;
+  });
+  var ZAAK = ["cassette", "kanaal", "plafond", "zuil"];
+  cards.forEach(function (c) {
+    var b = c.querySelector(".device-brand");
+    c._zaak = ZAAK.indexOf(c.dataset.type) !== -1 || /commercieel/i.test(b ? b.textContent : "");
+  });
+  function inSoort(c, s) {
+    var t = c.dataset.type;
+    if (s === "een") return heeft(c, "single") && (t === "wand" || t === "vloer") && !c._zaak;
+    if (s === "meer") return t !== "buiten" && !!SYS[c.dataset.systeem];
+    if (s === "zaak") return c._zaak;
+    if (s === "zonder") return t === "monoblock" || t === "mobiel";
+    return true;
+  }
+  // Staat op de kaart een eigen rij "Multi-split" (bv. welke reeks of maten als multi kunnen)?
+  cards.forEach(function (c) {
+    c._eigenMulti = "";
+    c.querySelectorAll(".device-specs > div").forEach(function (r) {
+      var sp = r.querySelectorAll("span");
+      if (sp.length > 1 && sp[0].textContent.trim() === "Multi-split") c._eigenMulti = sp[sp.length - 1].textContent.trim();
+    });
+    if (/^op een /.test(c._eigenMulti)) c._eigenMulti = "";
+  });
+
+  // ---------- EEN TEGEL PER VERMOGEN (Rim, 10-12-2026, zoals bij de groothandel) ----------
+  // In de lijst krijgt elk toestel één tegel per maat uit data-kw ("Comfora 2,5 kW", "Comfora 3,5 kW" ...).
+  // De kaart zelf (.device-card) blijft in de pagina als bron voor de tegels en de detailpagina, maar is
+  // in de lijst niet meer zichtbaar. Een tik op een tegel opent het toestel met dat vermogen al gekozen.
+  // null: één tegel zonder vermogen (buitenunits, een bereik, of een reeks die als multi-split geen
+  // vaste maten heeft). Als multi-split-binnenunit gelden de maten uit data-kw-multi als die er staan.
+  function alleMaten(c, multi) {
+    if (c.dataset.type === "buiten") return [null];
+    if (multi) {
+      if (c.dataset.kwMulti)
+        return c.dataset.kwMulti.split(/\s+/).map(function (s) {
+          return parseFloat(s.replace(",", "."));
+        });
+      if (c._eigenMulti) return [null];
+    }
+    var kw = rtKw(c);
+    return kw && kw.maten.length ? kw.maten.slice() : [null];
+  }
+  // de maten die nu zichtbaar zijn: binnen de filter Vermogen en een vermogen in de zoekopdracht
+  function matenNu(c, multi, keuze, qKw) {
+    return alleMaten(c, multi).filter(function (n) {
+      if (n === null) return true;
+      if (keuze && !(n >= keuze.van && n < keuze.tot)) return false;
+      return (
+        !qKw.length ||
+        qKw.some(function (v) {
+          return Math.abs(v - n) < 0.01;
+        })
+      );
+    });
+  }
+  // een vermogen in de zoekopdracht ("3,5", "3,5 kW" of "5 kW"), zelfde regel als pastBij
+  function zoekVermogens(q) {
+    var uit = [];
+    if (!q) return uit;
+    var w = norm(q).trim().split(" ");
+    for (var i = 0; i < w.length; i++)
+      if (/^\d+(,\d+)?$/.test(w[i]) && (w[i].indexOf(",") !== -1 || w[i + 1] === "kw")) uit.push(parseFloat(w[i].replace(",", ".")));
+    return uit;
+  }
+  function aantalIn(merk, s) {
+    var n = 0;
+    cards.forEach(function (c) {
+      if (c.dataset.brand === merk && inSoort(c, s)) n += alleMaten(c, s === "meer").length;
+    });
+    return n;
+  }
   function vanMerk(card) {
-    return state.merk === "alle" || card.dataset.brand === state.merk;
+    return (state.merk === "alle" || card.dataset.brand === state.merk) && (!!state.q || inSoort(card, state.soort));
+  }
+  var balk = section.querySelector(".soort-balk");
+  var soortZin = section.querySelector(".soort-zin");
+  var merkAlle = section.querySelector(".merk-alle");
+  // de balk, de zin eronder en de merktegels (aantal toestellen in de gekozen soort)
+  function tekenKeuze() {
+    if (balk)
+      balk.querySelectorAll("[data-soort]").forEach(function (b) {
+        b.setAttribute("aria-pressed", !state.q && b.dataset.soort === state.soort ? "true" : "false");
+      });
+    if (soortZin) {
+      soortZin.hidden = !!state.q;
+      if (!state.q) soortZin.innerHTML = SOORT_ZIN[state.soort];
+    }
+    var metIets = 0;
+    section.querySelectorAll(".merk-tegel").forEach(function (t) {
+      var m = t.dataset.merk;
+      var qKw = zoekVermogens(state.q);
+      var n = 0;
+      if (state.q)
+        cards.forEach(function (c) {
+          if (c.dataset.brand === m && past(c)) n += matenNu(c, false, null, qKw).length;
+        });
+      else n = aantalIn(m, state.soort);
+      t.hidden = !state.q && !n;
+      if (n) metIets++;
+      var woord = state.soort === "meer" ? (n === 1 ? " binnenunit" : " binnenunits") : n === 1 ? " toestel" : " toestellen";
+      t.querySelector(".merk-n").textContent = state.q ? n + " gevonden" : n + woord;
+    });
+    // "alle merken samen": niet bij multi-split (binnen- en buitenunit zijn altijd van één merk)
+    if (merkAlle) merkAlle.hidden = !state.q && (state.soort === "meer" || metIets < 2);
+  }
+  // Past het gekozen merk nog bij de soort? Eén merk in de soort (zonder buitenunit: enkel Nuova)
+  // wordt vanzelf gekozen; een merk zonder toestellen in de soort valt weg.
+  var merkAuto = false;
+  function pasMerk() {
+    var metIets = Object.keys(RT_MERKEN).filter(function (m) {
+      return aantalIn(m, state.soort) > 0;
+    });
+    if (metIets.length === 1) {
+      if (state.merk !== metIets[0]) {
+        state.merk = metIets[0];
+        merkAuto = true;
+      }
+    } else if (merkAuto) {
+      state.merk = null;
+      merkAuto = false;
+    } else if (state.merk === "alle" ? state.soort === "meer" : state.merk && metIets.indexOf(state.merk) === -1) state.merk = null;
+  }
+  function kiesSoort(s) {
+    if (!SOORT_ZIN[s] || (!state.q && s === state.soort)) return;
+    // een soort kiezen tijdens het zoeken: de zoekopdracht stopt
+    if (state.q) {
+      state.q = "";
+      if (zoek) zoek.value = "";
+      state.merk = merkVoorZoeken === undefined ? null : merkVoorZoeken;
+      merkVoorZoeken = undefined;
+    }
+    state.soort = s;
+    state.cat = "alle";
+    state.kw = null;
+    pasMerk();
+    render();
+  }
+  if (balk)
+    balk.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-soort]");
+      if (b) kiesSoort(b.dataset.soort);
+    });
+
+  // ---------- "MEERDERE KAMERS": PER BUITENUNIT DE BINNENUNITS DIE EROP PASSEN ----------
+  // De kaarten van de binnenunits verhuizen naar het blok van hun buitenunit (en keren terug naar
+  // hun merkblok bij een andere keuze). In het blok heet de kaart "Binnenunit", toont ze waar
+  // mogelijk een foto van enkel de binnenunit en staat erbij op welke buitenunit ze past.
+  // Stap 2 toont de buitenunit met de maten per aantal kamers (js/multi.js).
+  var multiBox = document.createElement("div");
+  multiBox.className = "ms-lijst";
+  multiBox.hidden = true;
+  if (hoofd) hoofd.insertBefore(multiBox, hoofd.querySelector(".brand-block"));
+  var multiAan = false;
+  var multiKlaar = false;
+  function mk(tag, cls, tekst) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (tekst != null) e.textContent = tekst;
+    return e;
+  }
+  function bouwMulti() {
+    if (multiKlaar) return;
+    multiKlaar = true;
+    var lijstSys = window.RT_MULTI || [];
+    var perMerk = {};
+    lijstSys.forEach(function (s) {
+      perMerk[s.merk] = (perMerk[s.merk] || 0) + 1;
+    });
+    lijstSys.forEach(function (s) {
+      var buiten = cards.filter(function (c) {
+        return c.dataset.type === "buiten" && (c.dataset.systeem || "").split(" ").indexOf(s.id) !== -1;
+      })[0];
+      var doel = buiten && buiten.dataset.slug ? "#toestel-" + buiten.dataset.slug : "";
+      var blk = mk("section", "ms-blok");
+      blk.dataset.merk = s.merk;
+      blk.appendChild(mk("h3", "ms-titel", s.titel));
+      blk.appendChild(
+        mk("p", "ms-hoort", s.hoort || (perMerk[s.merk] > 1 ? "Deze binnenunits en buitenunits horen bij elkaar." : "Alle binnenunits hieronder passen op deze buitenunit."))
+      );
+      // meteen naar stap 2: bij veel binnenunits staat de buitenunit ver naar onder
+      var spring = mk("button", "ms-spring", "Meteen naar de buitenunits ");
+      spring.type = "button";
+      spring.appendChild(mk("span", "ar", "↓"));
+      blk.appendChild(spring);
+      var st1 = mk("div", "ms-stap");
+      st1.appendChild(mk("span", null, "1"));
+      st1.appendChild(mk("b", null, "Kies per kamer een binnenunit"));
+      blk.appendChild(st1);
+      s._grid = mk("div", "devices ms-devices");
+      blk.appendChild(s._grid);
+      var st2 = mk("div", "ms-stap ms-stap2");
+      spring.addEventListener("click", function () {
+        window.scrollTo({ top: st2.getBoundingClientRect().top + window.scrollY - 110, behavior: "smooth" });
+      });
+      st2.appendChild(mk("span", null, "2"));
+      st2.appendChild(mk("b", null, "Kies de buitenunit voor het aantal kamers"));
+      blk.appendChild(st2);
+      var b = mk("div", "ms-buiten");
+      var foto = buiten && buiten.querySelector(".device-photo img");
+      if (doel && foto) {
+        var bf = mk("a", "ms-bfoto");
+        bf.href = doel;
+        var bi = document.createElement("img");
+        bi.src = foto.getAttribute("src");
+        bi.alt = "Buitenunit " + s.titel.replace(/ \(.*\)$/, "");
+        bi.loading = "lazy";
+        bf.appendChild(bi);
+        var bt = mk("span", null, "Bekijk de buitenunit ");
+        bt.appendChild(mk("span", "ar", "\u2192"));
+        bf.appendChild(bt);
+        b.appendChild(bf);
+      } else b.classList.add("ms-buiten-zonder");
+      var kamers = mk("div", "ms-kamers");
+      var perK = {};
+      var volg = [];
+      s.maten.forEach(function (m) {
+        if (!perK[m[0]]) {
+          perK[m[0]] = [];
+          volg.push(m[0]);
+        }
+        perK[m[0]].push(m);
+      });
+      volg.forEach(function (k) {
+        var rij = mk("div", "ms-rij");
+        rij.appendChild(mk("b", null, "Voor " + k + " kamers"));
+        var maten = mk("div", "ms-maten");
+        perK[k].forEach(function (m) {
+          var a = mk(doel ? "a" : "span", "ms-maat");
+          if (doel) a.href = doel;
+          a.appendChild(mk("b", null, m[1] + " kW"));
+          if (m[2]) a.appendChild(mk("small", null, m[2]));
+          maten.appendChild(a);
+        });
+        rij.appendChild(maten);
+        kamers.appendChild(rij);
+      });
+      b.appendChild(kamers);
+      blk.appendChild(b);
+      blk.appendChild(mk("p", "ms-reken", "Het totale vermogen van de binnenunits moet passen bij de buitenunit. Twijfelt u? Rim rekent het na bij het gratis plaatsbezoek."));
+      var act = mk("div", "ms-actie");
+      act.appendChild(mk("p", null, "Weet u welke binnenunits en welke buitenunit u wilt?"));
+      var kn = mk("a", "btn btn-gold btn-sm", "Offerte aanvragen ");
+      kn.href = "#calculator";
+      kn.appendChild(mk("span", "ar", "\u2192"));
+      kn.addEventListener("click", function (e) {
+        e.preventDefault();
+        window.rtGoToOffer("nieuw", s.titel.replace(/ \(.*\)$/, "") + " (multi-split)");
+      });
+      act.appendChild(kn);
+      blk.appendChild(act);
+      multiBox.appendChild(blk);
+    });
+  }
+  // de foto van enkel de binnenunit uit js/toestel-media.js (leeg: er is er geen)
+  var BINNEN_LABEL = [/^Vooraanzicht$/, /^Binnenunit/, /^Klep dicht$/, /^(Cassette|Kanaalunit|Plafondunit)/];
+  function binnenFoto(c) {
+    var cta = c.querySelector(".device-cta");
+    var m = cta && window.RT_MEDIA ? window.RT_MEDIA[cta.dataset.model] : null;
+    var fotos = (m && m.fotos) || [];
+    for (var i = 0; i < BINNEN_LABEL.length; i++)
+      for (var j = 0; j < fotos.length; j++) if (BINNEN_LABEL[i].test(fotos[j].label || "")) return fotos[j].src;
+    return "";
+  }
+  // de kaart als losse binnenunit tonen (aan) of weer als set (uit)
+  function alsBinnen(c, aan) {
+    var badge = c.querySelector(".device-badge");
+    var zin = c.querySelector(".device-sys");
+    var img = c.querySelector(".device-photo img");
+    if (aan && !c._multi) {
+      // staat op de kaart een eigen rij "Multi-split" (bv. welke reeks of maten), dan die zin
+      var eigen = c._eigenMulti;
+      var foto = binnenFoto(c);
+      c._multi = { badge: badge ? badge.textContent : null, zin: zin ? zin.textContent : null, foto: img && foto ? img.getAttribute("src") : null };
+      if (badge) badge.textContent = "Binnenunit";
+      if (zin) zin.textContent = eigen ? eigen.charAt(0).toUpperCase() + eigen.slice(1) : "Past op de " + SYS[c.dataset.systeem].past;
+      if (img && foto) img.src = foto;
+    } else if (!aan && c._multi) {
+      if (badge && c._multi.badge != null) badge.textContent = c._multi.badge;
+      if (zin && c._multi.zin != null) zin.textContent = c._multi.zin;
+      if (img && c._multi.foto) img.src = c._multi.foto;
+      c._multi = null;
+    }
+  }
+  // de tegel van één toestel in één vermogen (n: null = zonder vermogen)
+  function maakTegel(c, n) {
+    var a = mk("a", "kw-tegel");
+    a.href = "#toestel-" + (c.dataset.slug || "");
+    a.dataset.slug = c.dataset.slug || "";
+    if (n !== null) a.dataset.kw = n;
+    var f = mk("span", "kwt-foto");
+    var bron = c.querySelector(".device-photo img");
+    if (bron) {
+      var img = document.createElement("img");
+      img.src = bron.getAttribute("src");
+      img.alt = "";
+      img.loading = "lazy";
+      f.appendChild(img);
+    }
+    var badge = c.querySelector(".device-badge");
+    if (badge) f.appendChild(mk("span", badge.className.replace("device-badge", "kwt-label"), badge.textContent));
+    a.appendChild(f);
+    var tekst = mk("span", "kwt-tekst");
+    var soortTekst = c.querySelector(".device-brand");
+    if (soortTekst) tekst.appendChild(mk("span", "kwt-soort", (state.merk === "alle" ? (RT_MERKEN[c.dataset.brand] || "") + " \u00b7 " : "") + soortTekst.textContent.replace(/^Airco \u00b7 /, "")));
+    var h3 = c.querySelector("h3").cloneNode(true);
+    var sub = h3.querySelector(".device-sub");
+    if (sub) h3.removeChild(sub);
+    var naam = mk("span", "kwt-naam", h3.textContent.trim() + (n !== null ? " " : ""));
+    if (n !== null) naam.appendChild(mk("b", null, rtKwTekst(n) + "\u00a0kW"));
+    tekst.appendChild(naam);
+    // de typecode of reeks (niet als daar enkel het vermogen staat: dat staat al in de naam)
+    if (sub && sub.textContent.trim() && !/\d\s*kW/i.test(sub.textContent)) tekst.appendChild(mk("span", "kwt-code", sub.textContent.trim()));
+    var kw = rtKw(c);
+    var zonderBuiten = c.dataset.type === "monoblock" || c.dataset.type === "mobiel";
+    var ruimte = c._zaak ? "Ruimte" : "Kamer";
+    if (n !== null && !zonderBuiten)
+      // zelfde vuistregel als op de detailpagina: ongeveer 1 kW per 10 m² (90 tot 120 W per m²)
+      tekst.appendChild(
+        mk("span", "kwt-kamer", kw && n === kw.min ? ruimte + " tot ongeveer " + Math.round(n / 0.09) + "\u00a0m\u00b2" : ruimte + " van ongeveer " + Math.round(n / 0.12) + " tot " + Math.round(n / 0.09) + "\u00a0m\u00b2")
+      );
+    else if (n === null && c.dataset.kwTekst) tekst.appendChild(mk("span", "kwt-kamer", "Vermogen " + c.dataset.kwTekst));
+    var zin = c.querySelector(".device-sys");
+    if (zin && (multiAan || n === null || zonderBuiten)) tekst.appendChild(mk("span", multiAan ? "kwt-past" : "kwt-kamer", zin.textContent));
+    var kleuren = c.querySelectorAll(".color-swatch");
+    if (kleuren.length > 1) {
+      var kl = mk("span", "kwt-kleur");
+      kleuren.forEach(function (k) {
+        var bol = mk("i");
+        bol.style.background = k.style.background;
+        kl.appendChild(bol);
+      });
+      kl.appendChild(document.createTextNode("in " + kleuren.length + " kleuren"));
+      tekst.appendChild(kl);
+    }
+    var meer = mk("span", "kwt-meer", "Bekijk toestel ");
+    meer.appendChild(mk("span", "ar", "\u2192"));
+    tekst.appendChild(meer);
+    a.appendChild(tekst);
+    return a;
+  }
+  var tegelsOpnieuw = false;
+  function tekenTegels() {
+    section.querySelectorAll(".kw-tegel").forEach(function (el) {
+      el.parentNode.removeChild(el);
+    });
+    var zonderAdres = false;
+    cards.forEach(function (c) {
+      if (c.hidden || !c.parentNode || !c._maten) return;
+      if (!c.dataset.slug) zonderAdres = true;
+      c._maten.forEach(function (n) {
+        c.parentNode.insertBefore(maakTegel(c, n), c);
+      });
+    });
+    // helemaal bij het laden bestaan de adressen van de toestelpagina's nog niet: zo meteen opnieuw
+    if (zonderAdres && !tegelsOpnieuw) {
+      tegelsOpnieuw = true;
+      setTimeout(render, 0);
+    }
+  }
+  // een tik op een tegel opent het toestel met dat vermogen al gekozen (rtZetKw: blok TOESTELLEN hieronder)
+  section.addEventListener("click", function (e) {
+    var tegel = e.target.closest(".kw-tegel");
+    if (tegel && tegel.dataset.kw && window.rtZetKw) window.rtZetKw(tegel.dataset.slug, parseFloat(tegel.dataset.kw));
+  });
+  var TYPE_VOLGORDE = RT_SOORTEN.map(function (s) {
+    return s.type;
+  });
+  function zetMulti(aan) {
+    if (aan === multiAan) return;
+    multiAan = aan;
+    multiBox.hidden = !aan;
+    if (aan) {
+      bouwMulti();
+      cards
+        .filter(function (c) {
+          return inSoort(c, "meer") && SYS[c.dataset.systeem]._grid;
+        })
+        .sort(function (a, b) {
+          return TYPE_VOLGORDE.indexOf(a.dataset.type) - TYPE_VOLGORDE.indexOf(b.dataset.type);
+        })
+        .forEach(function (c) {
+          SYS[c.dataset.systeem]._grid.appendChild(c);
+          alsBinnen(c, true);
+        });
+    } else
+      cards.forEach(function (c) {
+        if (c._thuis && c.parentNode !== c._thuis.parentNode) c._thuis.appendChild(c);
+        alsBinnen(c, false);
+      });
   }
   // Zoekwoorden die een soort toestel betekenen. Wie "buitenunit" of
   // "cassette" typt, krijgt enkel die toestellen, niet elk toestel waar
@@ -1877,15 +2281,6 @@ function rtKwVoorKeuze(maten, k) {
     return kwKeuze(state.kw);
   };
 
-  // aantal modellen op elke merktegel (zonder losse buitenunits)
-  section.querySelectorAll(".merk-tegel").forEach(function (t) {
-    var n = cards.filter(function (c) {
-      return c.dataset.brand === t.dataset.merk && c.dataset.type !== "buiten";
-    }).length;
-    t.dataset.aantal = n;
-    t.querySelector(".merk-n").textContent = n + (n === 1 ? " model" : " modellen");
-  });
-
   function render() {
     section.querySelectorAll(".merk-keuze [data-merk], .merk-alle [data-merk]").forEach(function (b) {
       var on = b.dataset.merk === state.merk;
@@ -1903,7 +2298,11 @@ function rtKwVoorKeuze(maten, k) {
       rij.scrollLeft += a.left - r.left - (r.width - a.width) / 2;
     }
     if (zoekInfo) zoekInfo.textContent = "";
+    tekenKeuze();
     if (!state.merk) return;
+    zetMulti(!state.q && state.soort === "meer");
+    var kwNu = kwKeuze(state.kw);
+    var qKw = zoekVermogens(state.q);
 
     catBox.innerHTML = "";
 
@@ -1932,7 +2331,7 @@ function rtKwVoorKeuze(maten, k) {
       b.appendChild(sub);
       if (k.id) {
         b.disabled = !voorKw.some(function (c) {
-          return pastKw(c, k.id);
+          return pastKw(c, k.id) && matenNu(c, multiAan, k, qKw).length;
         });
       }
       var on = (state.kw || "") === k.id;
@@ -1952,6 +2351,7 @@ function rtKwVoorKeuze(maten, k) {
     var kop = null;
     var gevonden = false;
     CATS.forEach(function (cat) {
+      if (cat.zoek && !state.q) return;
       if (cat.kop) {
         kop = document.createElement("h4");
         kop.textContent = cat.kop;
@@ -1962,7 +2362,10 @@ function rtKwVoorKeuze(maten, k) {
         }
         return;
       }
-      var n = mijn.filter(cat.test).length;
+      var n = 0;
+      mijn.filter(cat.test).forEach(function (c) {
+        n += matenNu(c, multiAan, kwNu, qKw).length;
+      });
       if (!n && cat.id !== "alle") return;
       if (kop) {
         catBox.appendChild(kop);
@@ -1991,10 +2394,10 @@ function rtKwVoorKeuze(maten, k) {
     // kaarten tonen of verbergen, lege groepen ook verbergen
     var test = zoekCat(state.cat).test;
     var zichtbaar = 0;
-    var kwNu = kwKeuze(state.kw);
     cards.forEach(function (c) {
-      c.hidden = !(vanMerk(c) && past(c) && test(c) && pastKw(c));
-      if (!c.hidden) zichtbaar++;
+      c._maten = vanMerk(c) && past(c) && test(c) && pastKw(c) ? matenNu(c, multiAan, kwNu, qKw) : [];
+      c.hidden = !c._maten.length;
+      zichtbaar += c._maten.length;
       // de maat die bij de filter Vermogen past, staat donker (zo opent ook de detailpagina)
       var kw = rtKw(c);
       var donker = kw && rtKwVoorKeuze(kw.maten, kwNu);
@@ -2010,9 +2413,10 @@ function rtKwVoorKeuze(maten, k) {
         devices.hidden = !iets;
       }
     });
-    section.querySelectorAll(".brand-block").forEach(function (blk) {
+    section.querySelectorAll(".brand-block, .ms-blok").forEach(function (blk) {
       blk.hidden = !blk.querySelector(".device-card:not([hidden])");
     });
+    tekenTegels();
 
     // tijdens een zoekopdracht: de balk boven de lijst, en op de merktegels het aantal gevonden
     if (zoekInfo) zoekInfo.textContent = "";
@@ -2021,14 +2425,6 @@ function rtKwVoorKeuze(maten, k) {
       actiefTekst.textContent =
         (zichtbaar ? zichtbaar + (zichtbaar === 1 ? " toestel" : " toestellen") : "Geen toestellen") + " voor “" + state.q + "”";
     }
-    section.querySelectorAll(".merk-tegel").forEach(function (t) {
-      var n = state.q
-        ? cards.filter(function (c) {
-            return c.dataset.brand === t.dataset.merk && past(c);
-          }).length
-        : +t.dataset.aantal;
-      t.querySelector(".merk-n").textContent = state.q ? n + " gevonden" : n + (n === 1 ? " model" : " modellen");
-    });
     // de hulpkaart "Twijfelt u tussen modellen?" maar één keer: in het laatste zichtbare merkblok
     var helps = section.querySelectorAll(".brand-block:not([hidden]) .v4-help");
     helps.forEach(function (h, i) {
@@ -2068,6 +2464,10 @@ function rtKwVoorKeuze(maten, k) {
       state.q = "";
       if (zoek) zoek.value = "";
     }
+    // het merk heeft niets in de gekozen soort (bv. Daikin bij "Zonder buitenunit"), of alle
+    // merken samen bij multi-split: terug naar "Eén kamer"
+    merkAuto = false;
+    if (!state.q && merk && (merk === "alle" ? state.soort === "meer" : !aantalIn(merk, state.soort))) state.soort = "een";
     state.merk = merk;
     merkVoorZoeken = undefined;
     render();
@@ -2428,6 +2828,10 @@ function rtKwVoorKeuze(maten, k) {
   // ganse kaart klikbaar (behalve kleurknoppen en links).
   // Een tik op een maat in het kW-blok opent het toestel met dat vermogen al gekozen.
   var kwPerToestel = {}; // het gekozen vermogen per toestel, ook na de terugknop (null: niets gekozen)
+  // de tegels per vermogen in de lijst (blok TOESTELLEN: MERK EN CATEGORIE) zetten hiermee de maat klaar
+  window.rtZetKw = function (id, n) {
+    kwPerToestel[id] = n;
+  };
   section.addEventListener("click", function (e) {
     var card = e.target.closest(".device-card");
     if (!card || e.target.closest("a, button")) return;

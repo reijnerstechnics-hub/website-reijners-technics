@@ -1,5 +1,5 @@
 // =====================================================================
-// KEUZEHULP  (bovenaan de pagina Toestellen, #prijs; vroeger "prijsadvies")
+// KEUZEHULP  (op de pagina Toestellen onder de lijst, #prijs; vroeger "prijsadvies")
 // ---------------------------------------------------------------------
 // Drie korte vragen, één per scherm: hoeveel kamers, hoe groot is elke
 // kamer, en wat vindt de klant het belangrijkst. Daarna ziet hij drie
