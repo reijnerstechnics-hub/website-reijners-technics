@@ -62,7 +62,6 @@
     "LG Artcool Gallery Special|": "lg-artcool-gallery-special",
     "LG Artcool LCD Gallery Premium|": "lg-artcool-lcd-gallery-premium",
     "LG Standard Plus Smart Inverter Multi · PM15SP|": "lg-standard-plus-smart-inverter-multi-pm05sp-pm15sp",
-    "LG Standard 2 MS07ET multi-split binnenunit|": "lg-standard-2-ms07et-multi-split-binnenunit",
     "Mitsubishi Electric MSZ-HR instapreeks|": "mitsubishi-electric-msz-hr-instapreeks",
     "Mitsubishi Electric MSZ-AY Compact|": "mitsubishi-electric-msz-ay-compact",
     "Mitsubishi Electric MSZ-EF Premium Design|Wit": "mitsubishi-electric-msz-ef-premium-design-natural-white",
@@ -87,6 +86,11 @@
     "Toshiba Daiseikai 10|Hout": "toshiba-daiseikai-10-hout",
     "Toshiba Shorai Edge Kazumi|": "toshiba-shorai-edge-kazumi",
     "Toshiba Wandmodel Digital Inverter|": "toshiba-wandmodel-digital-inverter",
+    "Toshiba Wandmodel Super Digital Inverter|": "toshiba-wandmodel-digital-inverter",
+    "Toshiba Yukai Plus|": "toshiba-yukai-plus",
+    "Toshiba Shorai Curve|Mat wit": "toshiba-shorai-curve-wit",
+    "Toshiba Shorai Curve|Mat zwart": "toshiba-shorai-curve-zwart",
+    "Mitsubishi Electric Ninja Hyper MSZ-FT|": "mitsubishi-electric-ninja-hyper-msz-ft",
   };
 
   function el(tag, cls, html) {

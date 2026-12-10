@@ -2090,7 +2090,6 @@ function rtKwVoorKeuze(maten, k) {
     "lg-dualcool-comfort-special-e-ez-serie",
     "lg-kanaalunit-low-static",
     "lg-kanaalunit-mid-static-compact",
-    "lg-standard-2-ms07et-multi-split-binnenunit",
     "lg-standard-plus-dualcool-special-p-pz-serie",
     "lg-standard-plus-smart-inverter-multi-pm15sp",
     "lg-vloermodel-uq-reeks",
@@ -3850,6 +3849,8 @@ function rtKwVoorKeuze(maten, k) {
     "Toshiba Cassette 4-weg": "Toshiba Cassette Standaard Digital Inverter",
     "Toshiba Kanaalunit": "Toshiba Kanaalunit Standaard Digital Inverter",
     "LG Standard Plus Smart Inverter Multi · PM05SP / PM15SP": "LG Standard Plus Smart Inverter Multi · PM15SP",
+    // niet meer bij de leverancier (Rim, 10-12-2026): een oud adres opent de LG Standard Plus
+    "LG Standard 2 MS07ET multi-split binnenunit": "LG Standard Plus DualCool Special P · PZ-serie",
   };
   var oudAdres = {};
   Object.keys(OUDE_NAMEN).forEach(function (oud) {
