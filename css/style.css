@@ -12759,13 +12759,6 @@ a.ms-maat:hover {
 .kwt-kleur i:last-of-type {
   margin-right: 2px;
 }
-.kwt-meer {
-  margin-top: auto;
-  padding-top: 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--sky);
-}
 .ms-blok .kw-tegel {
   box-shadow: none;
 }

@@ -2218,9 +2218,7 @@ function rtKwVoorKeuze(maten, k) {
       kl.appendChild(document.createTextNode("in " + kleuren.length + " kleuren"));
       tekst.appendChild(kl);
     }
-    var meer = mk("span", "kwt-meer", "Bekijk toestel ");
-    meer.appendChild(mk("span", "ar", "\u2192"));
-    tekst.appendChild(meer);
+    // geen regel "Bekijk toestel" en geen knop op de tegel (Rim, 10-12-2026, vraag 155): de hele tegel is de link naar het toestel
     a.appendChild(tekst);
     return a;
   }
