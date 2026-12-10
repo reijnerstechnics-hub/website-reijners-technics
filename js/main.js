@@ -1676,6 +1676,8 @@ function rtKwVoorKeuze(maten, k) {
   if (!section || !lijst) return;
   var catBox = lijst.querySelector(".cat-list");
   var zoek = document.getElementById("toestel-zoek");
+  // op een smal scherm past de lange voorbeeldtekst niet in de zoekbalk
+  if (zoek && window.matchMedia && window.matchMedia("(max-width: 560px)").matches) zoek.placeholder = "Zoek een toestel";
   var zoekInfo = section.querySelector(".zoek-info");
   var leeg = lijst.querySelector(".zoek-leeg");
   var cards = Array.prototype.slice.call(section.querySelectorAll(".device-card"));
