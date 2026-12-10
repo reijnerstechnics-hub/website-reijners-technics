@@ -2824,8 +2824,12 @@ function rtKwVoorKeuze(maten, k) {
     var kop = el("div", "kw-kop");
     kop.appendChild(el("span", null, card.dataset.type === "buiten" ? "Totaal vermogen" : "Vermogen"));
     var max = el("b");
-    if (kw.min !== kw.max) max.appendChild(el("em", null, "tot "));
-    max.appendChild(document.createTextNode(rtKwTekst(kw.max) + " kW"));
+    // Rim, 10-12-2026: "bij het kiezen van het vermogen moet 'tot de max kW' weg". Waar de bezoeker een vermogen
+    // kiest (toestelpagina), staat hier het gekozen vermogen (kiesKw vult het in); elders blijft "tot ... kW".
+    if (!kies) {
+      if (kw.min !== kw.max) max.appendChild(el("em", null, "tot "));
+      max.appendChild(document.createTextNode(rtKwTekst(kw.max) + " kW"));
+    }
     kop.appendChild(max);
     box.appendChild(kop);
     var maten = el("div", "kw-maten");
@@ -3717,6 +3721,12 @@ function rtKwVoorKeuze(maten, k) {
         b.setAttribute("aria-pressed", parseFloat(b.dataset.kw) === n ? "true" : "false");
       });
       kwUitleg.textContent = kwZin(card, n);
+      var kwGekozen = detail.querySelector(".device-kw-groot .kw-kop b");
+      if (kwGekozen) {
+        kwGekozen.textContent = "";
+        if (n == null) kwGekozen.appendChild(el("em", null, "kies hieronder"));
+        else kwGekozen.textContent = rtKwTekst(n) + " kW";
+      }
       if (tekenLev) tekenLev();
       detail.querySelectorAll(".td-kw tr[data-kw]").forEach(function (tr) {
         tr.classList.toggle("on", parseFloat(tr.dataset.kw) === n);
