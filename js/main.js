@@ -1623,13 +1623,13 @@ var RT_LOGOS = {
 var RT_SOORTEN = [
   { type: "wand", groep: "split", titel: "Wandmodellen" },
   { type: "vloer", groep: "split", titel: "Vloermodellen" },
-  { type: "cassette", groep: "split", titel: "Cassettes" },
-  { type: "kanaal", groep: "split", titel: "Kanaal- en inbouwunits" },
+  { type: "cassette", groep: "split", titel: "Cassettes (in het plafond)" },
+  { type: "kanaal", groep: "split", titel: "Inbouwtoestellen (uit het zicht)" },
   { type: "plafond", groep: "split", titel: "Plafondmodellen" },
   { type: "zuil", groep: "split", titel: "Zuilmodellen" },
-  { type: "monoblock", groep: "zonder", titel: "Monoblock, zonder buitenunit" },
+  { type: "monoblock", groep: "zonder", titel: "Vaste airco zonder buitenunit" },
   { type: "mobiel", groep: "zonder", titel: "Mobiele airco's" },
-  { type: "buiten", groep: "buiten", titel: "Buitenunits voor multi-split" },
+  { type: "buiten", groep: "buiten", titel: "Buitenunits voor meerdere kamers" },
 ];
 function rtGroep(type) {
   for (var i = 0; i < RT_SOORTEN.length; i++) if (RT_SOORTEN[i].type === type) return RT_SOORTEN[i].groep;
@@ -1659,6 +1659,12 @@ function rtKw(card, alle) {
 }
 function rtKwTekst(n) {
   return n.toFixed(1).replace(".", ",");
+}
+// GEWONE TAAL (Rim, 10-12-2026: "zelfs kW vind ik al te technisch"): overal waar de klant een maat kiest,
+// staat de grootte van de kamer voorop en het vermogen (kW) klein erbij. Zelfde vuistregel als altijd:
+// ongeveer 1 kW per 10 m² (vork van 90 tot 120 W per m²); de kleinste maat past ook in een kleinere kamer.
+function rtM2(n, kleinste) {
+  return (kleinste ? "tot " : Math.round(n / 0.12) + " tot ") + Math.round(n / 0.09) + "\u00a0m\u00b2";
 }
 // De maat die past bij een keuze in de filter Vermogen (k: { van, tot, label }): de enige
 // maat binnen die keuze, of bij meer maten die het dichtst bij de keuze ligt ("3,5 kW" -> 3,5).
@@ -1775,21 +1781,21 @@ function rtKwVoorKeuze(maten, k) {
   // met binnenunits.
   var CATS = [
     { id: "alle", label: "Alle toestellen", test: function (c) { return !!state.q || c.dataset.type !== "buiten"; } },
-    { kop: "Split-airco", sub: "binnen- én buitenunit" },
+    { kop: "Met buitenunit", sub: "een toestel binnen en een toestel buiten" },
     { id: "wand", label: "Wandmodellen", test: soort("wand") },
     { id: "vloer", label: "Vloermodellen", test: soort("vloer") },
-    { id: "cassette", label: "Cassettes", test: soort("cassette") },
-    { id: "kanaal", label: "Kanaal- en inbouwunits", test: soort("kanaal") },
+    { id: "cassette", label: "Cassettes (in het plafond)", test: soort("cassette") },
+    { id: "kanaal", label: "Inbouw (uit het zicht)", test: soort("kanaal") },
     { id: "plafond", label: "Plafond- en zuilmodellen", test: function (c) { return c.dataset.type === "plafond" || c.dataset.type === "zuil"; } },
     { kop: "Zonder buitenunit", sub: "alles zit in één toestel" },
-    { id: "monoblock", label: "Monoblock (vaste airco)", test: soort("monoblock") },
+    { id: "monoblock", label: "Vaste airco", test: soort("monoblock") },
     { id: "mobiel", label: "Mobiele airco's", test: soort("mobiel") },
     // zoek: enkel tijdens een zoekopdracht. Anders kiest de bezoeker dit met de balk (zie hieronder).
-    { kop: "Voor hoeveel kamers?", sub: "multi-split: meerdere binnenunits op één buitenunit", zoek: true },
-    { id: "single", label: "Eén kamer (single-split)", zoek: true, test: function (c) { return heeft(c, "single"); } },
-    { id: "multi", label: "Meerdere kamers (multi-split)", zoek: true, test: function (c) { return heeft(c, "multi") && c.dataset.type !== "buiten"; } },
+    { kop: "Voor hoeveel kamers?", sub: "meerdere kamers kunnen op één buitenunit", zoek: true },
+    { id: "single", label: "Eén kamer", zoek: true, test: function (c) { return heeft(c, "single"); } },
+    { id: "multi", label: "Meerdere kamers", zoek: true, test: function (c) { return heeft(c, "multi") && c.dataset.type !== "buiten"; } },
     { kop: "Losse onderdelen", zoek: true },
-    { id: "buiten", label: "Multi-split buitenunits", zoek: true, test: soort("buiten") },
+    { id: "buiten", label: "Buitenunits voor meerdere kamers", zoek: true, test: soort("buiten") },
   ];
   function zoekCat(id) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i];
@@ -1804,10 +1810,10 @@ function rtKwVoorKeuze(maten, k) {
   // kanaalunit, plafond- en zuilmodel en de commerciële modellen · zonder: monoblock en mobiel.
   // Tijdens het zoeken telt de keuze niet mee: zoeken gaat altijd door alle toestellen.
   var SOORT_ZIN = {
-    een: "<b>Single-split:</b> één binnenunit in de kamer en één buitenunit aan de gevel. Elk model staat hieronder in elk vermogen (kW): kies de tegel die bij uw kamer past.",
-    meer: "<b>Multi-split:</b> in elke kamer een binnenunit, en samen maar één buitenunit aan de gevel. Kies eerst per kamer een binnenunit, daarna de buitenunit voor het aantal kamers.",
+    een: "<b>Voor één kamer:</b> één toestel binnen (de binnenunit) en één toestel buiten (de buitenunit). Elk model bestaat in een paar maten: kies de tegel met de grootte van uw kamer. Twijfelt u? Rim meet het na bij het gratis plaatsbezoek.",
+    meer: "<b>Voor meerdere kamers:</b> in elke kamer een binnenunit, en buiten maar één buitenunit voor alles samen. Kies per kamer een binnenunit. Welke buitenunit erbij hoort, rekent Rim voor u uit.",
     zaak: "<b>Zakelijk:</b> toestellen voor een winkel, kantoor of grote ruimte: in het plafond, uit het zicht of als zuil.",
-    zonder: "<b>Zonder buitenunit:</b> alles zit in één toestel. Een oplossing waar een buitenunit niet mag of niet kan.",
+    zonder: "<b>Zonder buitenunit:</b> alles zit in één toestel binnen. Een oplossing waar een toestel buiten niet mag of niet kan.",
   };
   var SYS = {}; // de multi-split-systemen uit js/multi.js, per id
   (window.RT_MULTI || []).forEach(function (s) {
@@ -1989,7 +1995,7 @@ function rtKwVoorKeuze(maten, k) {
       blk.dataset.merk = s.merk;
       blk.appendChild(mk("h3", "ms-titel", s.titel));
       blk.appendChild(
-        mk("p", "ms-hoort", s.hoort || (perMerk[s.merk] > 1 ? "Deze binnenunits en buitenunits horen bij elkaar." : "Alle binnenunits hieronder passen op deze buitenunit."))
+        mk("p", "ms-hoort", s.hoort || (perMerk[s.merk] > 1 ? "Deze binnenunits en deze buitenunit horen bij elkaar." : "Alle binnenunits hieronder passen op deze buitenunit."))
       );
       // meteen naar stap 2: bij veel binnenunits staat de buitenunit ver naar onder
       var spring = mk("button", "ms-spring", "Meteen naar de buitenunits ");
@@ -2007,7 +2013,7 @@ function rtKwVoorKeuze(maten, k) {
         window.scrollTo({ top: st2.getBoundingClientRect().top + window.scrollY - 110, behavior: "smooth" });
       });
       st2.appendChild(mk("span", null, "2"));
-      st2.appendChild(mk("b", null, "Kies de buitenunit voor het aantal kamers"));
+      st2.appendChild(mk("b", null, "De buitenunit: één toestel buiten voor alle kamers"));
       blk.appendChild(st2);
       var b = mk("div", "ms-buiten");
       var foto = buiten && buiten.querySelector(".device-photo img");
@@ -2050,9 +2056,9 @@ function rtKwVoorKeuze(maten, k) {
       });
       b.appendChild(kamers);
       blk.appendChild(b);
-      blk.appendChild(mk("p", "ms-reken", "Het totale vermogen van de binnenunits moet passen bij de buitenunit. Twijfelt u? Rim rekent het na bij het gratis plaatsbezoek."));
+      blk.appendChild(mk("p", "ms-reken", "Welke buitenunit u nodig hebt, hangt af van de binnenunits die u kiest. Dat hoeft u niet zelf uit te rekenen: Rim doet dat bij het gratis plaatsbezoek."));
       var act = mk("div", "ms-actie");
-      act.appendChild(mk("p", null, "Weet u welke binnenunits en welke buitenunit u wilt?"));
+      act.appendChild(mk("p", null, "Een idee welke binnenunits u wilt? Of liever advies? Rim helpt u verder."));
       var kn = mk("a", "btn btn-gold btn-sm", "Offerte aanvragen ");
       kn.href = "#calculator";
       kn.appendChild(mk("span", "ar", "\u2192"));
@@ -2178,31 +2184,35 @@ function rtKwVoorKeuze(maten, k) {
     var h3 = c.querySelector("h3").cloneNode(true);
     var sub = h3.querySelector(".device-sub");
     if (sub) h3.removeChild(sub);
-    var naam = mk("span", "kwt-naam", h3.textContent.trim() + (n !== null ? " " : ""));
-    if (n !== null) naam.appendChild(mk("b", null, rtKwTekst(n) + "\u00a0kW"));
+    // GEWONE TAAL (Rim, 10-12-2026): op de tegel staat de grootte van de kamer voorop; het vermogen (kW) en de
+    // typenaam staan er klein onder. Zonder kamergrootte (monoblock, mobiel) blijft het vermogen in de naam.
+    var zonderBuiten = c.dataset.type === "monoblock" || c.dataset.type === "mobiel";
+    var metKamer = n !== null && !zonderBuiten;
+    var naam = mk("span", "kwt-naam", h3.textContent.trim() + (n !== null && !metKamer ? " " : ""));
+    if (n !== null && !metKamer) naam.appendChild(mk("b", null, rtKwTekst(n) + "\u00a0kW"));
     tekst.appendChild(naam);
-    // de typecode of reeks (niet als daar enkel het vermogen staat: dat staat al in de naam)
-    if (sub && sub.textContent.trim() && !/\d\s*kW/i.test(sub.textContent)) tekst.appendChild(mk("span", "kwt-code", sub.textContent.trim()));
     // de typenaam en het energielabel van dit vermogen, uit de gegevens van de leverancier (js/toestel-typen.js)
     var gegevens = n !== null && window.RT_TYPEN && RT_TYPEN[c.dataset.slug];
     var rij = gegevens && (gegevens[multiAan ? "m" : "s"] || gegevens.s || gegevens.m || {})[rtKwTekst(n)];
-    if (rij && rij[0]) tekst.appendChild(mk("span", "kwt-type", rij[0]));
     var kw = rtKw(c);
     if (multiAan && c.dataset.kwMulti) kw = rtKw({ dataset: { kw: c.dataset.kwMulti } });
-    var zonderBuiten = c.dataset.type === "monoblock" || c.dataset.type === "mobiel";
     var ruimte = c._zaak ? "Ruimte" : "Kamer";
-    if (n !== null && !zonderBuiten)
+    if (metKamer)
       // zelfde vuistregel als op de detailpagina: ongeveer 1 kW per 10 m² (90 tot 120 W per m²)
-      tekst.appendChild(
-        mk("span", "kwt-kamer", kw && n === kw.min ? ruimte + " tot ongeveer " + Math.round(n / 0.09) + "\u00a0m\u00b2" : ruimte + " van ongeveer " + Math.round(n / 0.12) + " tot " + Math.round(n / 0.09) + "\u00a0m\u00b2")
-      );
+      tekst.appendChild(mk("span", "kwt-kamer kwt-kamer-maat", ruimte + (kw && n === kw.min ? " " : " van ") + rtM2(n, kw && n === kw.min)));
     else if (n === null && c.dataset.kwTekst) tekst.appendChild(mk("span", "kwt-kamer", "Vermogen " + c.dataset.kwTekst));
+    // klein en grijs: het vermogen en de typenaam (of de reeks, als er geen typenaam is)
+    var klein = [];
+    if (metKamer) klein.push(rtKwTekst(n) + "\u00a0kW");
+    if (rij && rij[0]) klein.push(rij[0]);
+    else if (sub && sub.textContent.trim() && !/\d\s*kW/i.test(sub.textContent)) klein.push(sub.textContent.trim());
+    if (klein.length) tekst.appendChild(mk("span", "kwt-type", klein.join(" \u00b7 ")));
     var weetjes = [];
     if (rij && rij[1]) weetjes.push("Energielabel " + rij[1]);
     if (n !== null && !multiAan) {
       var k3 = " " + rtKwTekst(n) + " ";
-      if ((" " + (c.dataset.kwFase3Enkel || "") + " ").indexOf(k3) !== -1) weetjes.push("enkel 3-fase");
-      else if ((" " + (c.dataset.kwFase3 || "") + " ").indexOf(k3) !== -1) weetjes.push("ook 3-fase");
+      if ((" " + (c.dataset.kwFase3Enkel || "") + " ").indexOf(k3) !== -1) weetjes.push("enkel op krachtstroom (3-fase)");
+      else if ((" " + (c.dataset.kwFase3 || "") + " ").indexOf(k3) !== -1) weetjes.push("ook op krachtstroom (3-fase)");
     }
     if (weetjes.length) tekst.appendChild(mk("span", "kwt-weet", weetjes.join(" · ")));
     var zin = c.querySelector(".device-sys");
@@ -2330,11 +2340,12 @@ function rtKwVoorKeuze(maten, k) {
   // vuistregel als op de detailpagina (ongeveer 1 kW per 10 m²; gerekend als vork van 90 tot 120 W per m²), aaneensluitend zodat elke kamer
   // ergens past: ook een kleine slaapkamer valt onder "tot 2,5 kW".
   var KW_KEUZES = [
-    { id: "2", label: "tot 2,5 kW", sub: "tot 28 m²", zin: "tot 2,5 kW", van: 0, tot: 2.95 },
-    { id: "3", label: "3,5 kW", sub: "28-39 m²", zin: "van ongeveer 3,5 kW", van: 2.95, tot: 3.95 },
-    { id: "5", label: "5 kW", sub: "39-56 m²", zin: "van ongeveer 5 kW", van: 3.95, tot: 5.45 },
-    { id: "7", label: "7 kW", sub: "56-78 m²", zin: "van ongeveer 7 kW", van: 5.45, tot: 7.55 },
-    { id: "groot", label: "Meer dan 7,5\u00a0kW", sub: "meer dan 78 m²", zin: "van meer dan 7,5 kW", van: 7.55, tot: 999 },
+    // label (kW) blijft voor rtKwVoorKeuze; de klant ziet eerst de kamergrootte (sub), het vermogen klein eronder
+    { id: "2", label: "tot 2,5 kW", sub: "tot 28 m²", zin: "voor een kamer tot 28 m²", van: 0, tot: 2.95 },
+    { id: "3", label: "3,5 kW", sub: "28–39 m²", zin: "voor een kamer van 28 tot 39 m²", van: 2.95, tot: 3.95 },
+    { id: "5", label: "5 kW", sub: "39–56 m²", zin: "voor een kamer van 39 tot 56 m²", van: 3.95, tot: 5.45 },
+    { id: "7", label: "7 kW", sub: "56–78 m²", zin: "voor een ruimte van 56 tot 78 m²", van: 5.45, tot: 7.55 },
+    { id: "groot", label: "meer dan 7,5\u00a0kW", sub: "meer dan 78 m²", zin: "voor een ruimte van meer dan 78 m²", van: 7.55, tot: 999 },
   ];
   function kwKeuze(id) {
     for (var i = 0; i < KW_KEUZES.length; i++) if (KW_KEUZES[i].id === id) return KW_KEUZES[i];
@@ -2385,9 +2396,9 @@ function rtKwVoorKeuze(maten, k) {
 
     // bovenaan: het vermogen dat u nodig hebt (knoppen zonder toestellen zijn grijs)
     var kwKop = document.createElement("h4");
-    kwKop.textContent = "Vermogen";
+    kwKop.textContent = "Hoe groot is uw kamer?";
     var kwUitleg = document.createElement("small");
-    kwUitleg.textContent = "vuistregel: ongeveer 1 kW per 10 m²";
+    kwUitleg.textContent = "een schatting is genoeg";
     kwKop.appendChild(kwUitleg);
     catBox.appendChild(kwKop);
     var voorKw = cards.filter(function (c) {
@@ -2395,15 +2406,15 @@ function rtKwVoorKeuze(maten, k) {
     });
     var kwRij = document.createElement("div");
     kwRij.className = "kw-keuze";
-    [{ id: "", label: "Alle", sub: "elk vermogen" }].concat(KW_KEUZES).forEach(function (k) {
+    [{ id: "", label: "elke maat", sub: "Alle" }].concat(KW_KEUZES).forEach(function (k) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "kw-btn";
       b.dataset.kw = k.id;
       var label = document.createElement("b");
-      label.textContent = k.label;
+      label.textContent = k.sub;
       var sub = document.createElement("small");
-      sub.textContent = k.sub;
+      sub.textContent = k.label;
       b.appendChild(label);
       b.appendChild(sub);
       if (k.id) {
@@ -2511,20 +2522,20 @@ function rtKwVoorKeuze(maten, k) {
       leeg.hidden = zichtbaar > 0;
       // niets gevonden door het vermogen (en niet door een zoekterm)
       var doorKw = !!state.kw && !state.q;
-      leeg.querySelector("b").textContent = doorKw ? "Geen toestellen met dit vermogen." : "Geen toestellen gevonden.";
+      leeg.querySelector("b").textContent = doorKw ? "Geen toestellen voor deze grootte." : "Geen toestellen gevonden.";
       leeg.querySelector("p").textContent = doorKw
-        ? "Bij deze keuze is er geen toestel " + kwKeuze(state.kw).zin + ". Kies een ander vermogen of merk, of vraag het gewoon aan Rim."
+        ? "Bij deze keuze is er geen toestel " + kwKeuze(state.kw).zin + ". Kies een andere grootte of een ander merk, of vraag het gewoon aan Rim."
         : "Probeer een andere zoekterm, of vraag het gewoon aan Rim.";
       // bij een zoekterm zonder resultaat (bv. "samsung"): Rim onderhoudt en herstelt ook andere merken
       var ook = leeg.querySelector(".zoek-leeg-ook");
       if (ook) ook.hidden = doorKw;
-      if (wis) wis.textContent = doorKw ? "Toon alle vermogens" : "Toon alle toestellen";
+      if (wis) wis.textContent = doorKw ? "Toon alle groottes" : "Toon alle toestellen";
     }
 
     // knop op de gsm toont de gekozen categorie en het vermogen
     var fb = section.querySelector(".v4-filterbtn");
     if (fb && fb.lastChild) {
-      fb.lastChild.nodeValue = "Filter: " + zoekCat(state.cat).label + (state.kw ? " · " + kwKeuze(state.kw).label : "");
+      fb.lastChild.nodeValue = "Filter: " + zoekCat(state.cat).label + (state.kw ? " · " + kwKeuze(state.kw).sub : "");
     }
   }
 
@@ -2724,7 +2735,7 @@ function rtKwVoorKeuze(maten, k) {
     kanaal: "Kanaal- of inbouwunit",
     plafond: "Plafondmodel",
     zuil: "Zuilmodel",
-    monoblock: "Monoblock",
+    monoblock: "Vaste airco zonder buitenunit",
     mobiel: "Mobiele airco",
     buiten: "Buitenunit",
   };
@@ -2739,12 +2750,12 @@ function rtKwVoorKeuze(maten, k) {
     var t = card.dataset.type,
       s = heeft(card, "single"),
       m = heeft(card, "multi");
-    if (t === "buiten") return "Wordt gecombineerd met meerdere binnenunits";
+    if (t === "buiten") return "Eén toestel buiten voor meerdere kamers";
     if (t === "monoblock") return "Alles in één toestel, geen buitenunit aan de gevel";
     if (t === "mobiel") return "Verplaatsbaar, met een afvoerslang naar buiten";
     if (s && m) return "Voor één kamer, of meerdere kamers op één buitenunit";
     if (s) return "Voor één kamer, met een eigen buitenunit";
-    if (m) return "Binnenunit voor multi-split (meerdere kamers)";
+    if (m) return "Binnenunit voor een woning waar meerdere kamers op één buitenunit zitten";
     return "";
   }
   var UITLEG = {
@@ -2757,9 +2768,9 @@ function rtKwVoorKeuze(maten, k) {
     kanaal:
       "Een kanaal- of inbouwunit zit volledig uit het zicht, in een verlaagd plafond, een kast of een technische ruimte. De lucht komt via roosters de kamer in. Dit vraagt wat meer voorbereiding, die we tijdens het plaatsbezoek samen bekijken.",
     monoblock:
-      "Bij een monoblock zit alles in één toestel binnen. Er komt geen buitenunit aan de gevel, wel twee ronde doorvoeren door de buitenmuur. Een oplossing voor appartementen of gevels waar een buitenunit niet mag of niet kan.",
+      "Een monoblock is een vaste airco waarbij alles in één toestel binnen zit. Er komt geen buitenunit aan de gevel, wel twee ronde doorvoeren door de buitenmuur. Een oplossing voor appartementen of gevels waar een buitenunit niet mag of niet kan.",
     buiten:
-      "Op deze buitenunit sluit u meerdere binnenunits aan: één per kamer. Zo hebt u maar één toestel aan de gevel voor het hele huis. Het totale vermogen van de binnenunits moet passen bij de buitenunit; dat rekenen we voor u uit.",
+      "Op deze buitenunit sluit u meerdere binnenunits aan: één per kamer. Zo hebt u maar één toestel aan de gevel voor het hele huis. Welke buitenunit u nodig hebt, hangt af van de binnenunits die u kiest. Dat rekenen we voor u uit.",
     plafond:
       "Een plafondmodel hangt zichtbaar onder het plafond en blaast de lucht ver de ruimte in. Een goede keuze voor grote ruimtes zonder verlaagd plafond, zoals een zaak, kantoor of grote leefruimte.",
     zuil:
@@ -2818,8 +2829,13 @@ function rtKwVoorKeuze(maten, k) {
     if (!kw) return null;
     var kies = groot && kw.maten.length > 1;
     var box = el("div", "device-kw" + (groot ? " device-kw-groot" : ""));
+    // GEWONE TAAL (Rim, 10-12-2026): waar de klant een maat kiest, staat op de knop de grootte van de kamer
+    // en klein eronder het vermogen. Niet bij een buitenunit of een toestel zonder buitenunit (geen vuistregel).
+    var metKamer = kies && ["buiten", "monoblock", "mobiel"].indexOf(card.dataset.type) === -1;
+    var zaak = ["cassette", "kanaal", "plafond", "zuil"].indexOf(card.dataset.type) !== -1;
+    if (metKamer) box.className += " kw-kamer";
     var kop = el("div", "kw-kop");
-    kop.appendChild(el("span", null, card.dataset.type === "buiten" ? "Totaal vermogen" : "Vermogen"));
+    kop.appendChild(el("span", null, metKamer ? (zaak ? "Hoe groot is de ruimte?" : "Hoe groot is uw kamer?") : card.dataset.type === "buiten" ? "Vermogen van de buitenunit" : "Vermogen"));
     var max = el("b");
     // Rim, 10-12-2026: "bij het kiezen van het vermogen moet 'tot de max kW' weg". Waar de bezoeker een vermogen
     // kiest (toestelpagina), staat hier het gekozen vermogen (kiesKw vult het in); elders blijft "tot ... kW".
@@ -2832,15 +2848,22 @@ function rtKwVoorKeuze(maten, k) {
     var maten = el("div", "kw-maten");
     if (kies) {
       maten.setAttribute("role", "group");
-      maten.setAttribute("aria-label", "Kies een vermogen");
+      maten.setAttribute("aria-label", metKamer ? "Kies de grootte van uw kamer" : "Kies een vermogen");
     }
     kw.maten.forEach(function (n) {
       var m;
       if (kies) {
-        m = el("button", null, rtKwTekst(n));
+        if (metKamer) {
+          m = el("button");
+          m.appendChild(el("b", null, rtM2(n, n === kw.min)));
+          m.appendChild(el("small", null, rtKwTekst(n) + "\u00a0kW"));
+          m.setAttribute("aria-label", (zaak ? "Ruimte " : "Kamer ") + (n === kw.min ? "" : "van ") + rtM2(n, n === kw.min) + ", " + rtKwTekst(n) + " kW");
+        } else {
+          m = el("button", null, rtKwTekst(n));
+          m.setAttribute("aria-label", rtKwTekst(n) + " kW");
+        }
         m.type = "button";
         m.setAttribute("aria-pressed", "false");
-        m.setAttribute("aria-label", rtKwTekst(n) + " kW");
       } else m = el("span", null, rtKwTekst(n)); // donker ("on") als de maat past bij de filter Vermogen
       m.dataset.kw = n;
       maten.appendChild(m);
@@ -2853,7 +2876,10 @@ function rtKwVoorKeuze(maten, k) {
   // drie kerngegevens voor de kaart in de lijst. zonderKw: het vermogen staat al in het kW-blok
   function kernen(card, zonderKw) {
     var out = [];
-    if (!zonderKw) out.push(kwTekst(card));
+    if (!zonderKw) {
+      var kwK = rtKw(card);
+      out.push(kwK && ["buiten", "monoblock", "mobiel"].indexOf(card.dataset.type) === -1 ? "tot ongeveer " + Math.round(kwK.max / 0.09) + "\u00a0m\u00b2" : kwTekst(card));
+    }
     // energielabel voor koelen (bij een bereik: "tot" het beste label)
     var labels = (spec(card, ["Energielabel"]).split("/")[0].match(/A\+*/g) || []).filter(function (l, i, a) {
       return a.indexOf(l) === i;
@@ -2862,7 +2888,7 @@ function rtKwVoorKeuze(maten, k) {
       var best = labels.sort(function (a, b) {
         return b.length - a.length;
       })[0];
-      out.push(labels.length > 1 ? "tot " + best : "label " + best);
+      out.push(labels.length > 1 ? "energielabel tot " + best : "energielabel " + best);
     }
     // aantal binnenunits bij een multi-split buitenunit
     var pt = spec(card, ["Aantal binnenunits"]) + " " + card.querySelector("h3").textContent;
@@ -2874,7 +2900,7 @@ function rtKwVoorKeuze(maten, k) {
     var d = (dB.replace(/\(.*?\)/g, " ").split("·")[0].match(/\d+(,\d+)?/g) || []).sort(function (a, b) {
       return parseFloat(a.replace(",", ".")) - parseFloat(b.replace(",", "."));
     });
-    if (d.length && /[-\/–]|vanaf/i.test(dB) && !/^tot/.test(dB)) out.push("vanaf " + d[0] + " dB");
+    if (d.length && /[-\/–]|vanaf/i.test(dB) && !/^tot/.test(dB)) out.push("stil: vanaf " + d[0] + " dB");
     return out.filter(Boolean).slice(0, 3);
   }
 
@@ -3276,12 +3302,12 @@ function rtKwVoorKeuze(maten, k) {
           });
     if (!bereik && !nums.length) return null;
     var box = el("div", "td-box");
-    box.appendChild(el("h3", null, "Welk vermogen heb ik nodig?"));
+    box.appendChild(el("h3", null, "Welke maat past bij mijn kamer?"));
     box.appendChild(
       el(
         "p",
         null,
-        "Als vuistregel rekenen we ongeveer 1 kW per 10 m². De isolatie, de hoogte van het plafond en de ramen tellen mee. Het exacte vermogen bepalen we samen tijdens het gratis plaatsbezoek."
+        "Hoe groter de kamer, hoe sterker het toestel moet zijn. Die sterkte heet het vermogen en staat in kW. U hoeft dat niet zelf uit te rekenen: Rim meet uw kamer op bij het gratis plaatsbezoek en kijkt ook naar de isolatie, de ramen en de hoogte van het plafond."
       )
     );
     if (bereik) {
@@ -3289,34 +3315,84 @@ function rtKwVoorKeuze(maten, k) {
         el(
           "p",
           null,
-          "Dit toestel bestaat van " + rtKwTekst(bereik[0]) + " tot " + rtKwTekst(bereik[1]) + " kW: van ca. " +
-            Math.round(bereik[0] / 0.12) + " tot " + Math.round(bereik[1] / 0.09) + " m²."
+          "Dit toestel bestaat voor ruimtes van ongeveer " + Math.round(bereik[0] / 0.12) + " tot " + Math.round(bereik[1] / 0.09) + " m² (" +
+            rtKwTekst(bereik[0]) + " tot " + rtKwTekst(bereik[1]) + " kW)."
         )
       );
       return box;
     }
     var t = el("table", "td-kw");
     var head = el("tr");
-    head.appendChild(el("th", null, "Vermogen"));
-    head.appendChild(el("th", null, "Richtwaarde ruimte"));
+    head.appendChild(el("th", null, "Uw kamer (ongeveer)"));
+    head.appendChild(el("th", null, "Maat"));
     t.appendChild(head);
     nums.forEach(function (n) {
       var tr = el("tr");
       tr.dataset.kw = n; // de rij van het gekozen vermogen licht op (kiesKw in bouw)
+      tr.appendChild(el("td", null, rtM2(n, n === nums[0])));
       tr.appendChild(el("td", null, n.toFixed(1).replace(".", ",") + " kW"));
-      tr.appendChild(el("td", null, "ca. " + (n === nums[0] ? "tot " : Math.round(n / 0.12) + "-") + Math.round(n / 0.09) + " m²"));
       t.appendChild(tr);
     });
     box.appendChild(t);
     return box;
   }
 
+  // KORT GEZEGD (Rim, 10-12-2026): het belangrijkste van een toestel in gewone woorden, afgeleid uit de
+  // gegevens op de kaart (niets verzonnen: een regel staat er enkel als het gegeven op de kaart staat).
+  function kortGezegd(card) {
+    var t = card.dataset.type;
+    if (t === "buiten") return null;
+    var regels = [];
+    var alles = card.textContent;
+    if (spec(card, ["Verwarmingsvermogen"])) regels.push(["Koelt en verwarmt", "Koel in de zomer, warm in de winter, met hetzelfde toestel."]);
+    var wie = voorWie(card);
+    if (wie && t !== "mobiel" && t !== "monoblock") regels.push(["Aantal kamers", wie + "."]);
+    var kw = rtKw(card, true);
+    if (kw && ["monoblock", "mobiel"].indexOf(t) === -1)
+      regels.push(["Grootte", "Bestaat in " + (kw.maten.length > 1 ? kw.maten.length + " maten" : "één maat") + ", voor " + (["cassette", "kanaal", "plafond", "zuil"].indexOf(t) !== -1 ? "ruimtes" : "kamers") + " tot ongeveer " + Math.round(kw.max / 0.09) + "\u00a0m\u00b2."]);
+    var dB = spec(card, ["Geluidsniveau binnen"]);
+    var d = (dB.replace(/\(.*?\)/g, " ").split("\u00b7")[0].match(/\d+(,\d+)?/g) || []).sort(function (a, b) {
+      return parseFloat(a.replace(",", ".")) - parseFloat(b.replace(",", "."));
+    });
+    if (d.length && /[-\/\u2013]|vanaf/i.test(dB) && !/^tot/.test(dB))
+      regels.push(["Geluid", "Op de zachtste stand " + d[0] + " dB." + (parseFloat(d[0].replace(",", ".")) <= 30 ? " Ter vergelijking: fluisteren is ongeveer 30 dB." : "")]);
+    var labels = (spec(card, ["Energielabel"]).split("/")[0].match(/A\+*/g) || []).sort(function (a, b) {
+      return b.length - a.length;
+    });
+    if (labels.length)
+      regels.push(["Verbruik", "Energielabel " + (labels[0] !== labels[labels.length - 1] ? "tot " : "") + labels[0] + " bij koelen" + (labels[0] === "A+++" ? ", het zuinigste label." : ". De schaal loopt tot A+++ (het zuinigst).")]);
+    if (/wi-?fi/i.test(alles) && !/zonder wifi|wifi op bepaalde|wifi.{0,12}(optie|optioneel)|(optie|optioneel).{0,12}wifi/i.test(alles))
+      regels.push(["Bediening", "Met de afstandsbediening, of met uw gsm via wifi."]);
+    var kl = card.querySelectorAll(".color-swatch");
+    if (kl.length > 1) {
+      var namen = [];
+      kl.forEach(function (k) {
+        var nm = (k.getAttribute("aria-label") || "").replace(/\s*\(.*\)/, "").toLowerCase();
+        if (nm && namen.indexOf(nm) === -1) namen.push(nm);
+      });
+      regels.push(["Kleur", "In " + kl.length + " kleuren" + (namen.length === kl.length ? ": " + namen.join(", ") : "") + "."]);
+    }
+    regels.push(["Prijs", "Die hoort u van Rim na het gratis plaatsbezoek. U beslist pas na de offerte."]);
+    var box = el("div", "td-kort");
+    box.appendChild(el("h2", null, "Kort gezegd"));
+    var ul = el("ul");
+    regels.forEach(function (r) {
+      var li = el("li");
+      li.appendChild(el("b", null, r[0]));
+      li.appendChild(el("span", null, r[1]));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    return box;
+  }
+
   // Voor welke kamer een vermogen past: een vork rond "ongeveer 1 kW per 10 m²" (90 tot 120 W per m²). De kleinste maat van een toestel
   // past ook in een kleinere kamer, dus daar staat "tot": een slaapkamer van 12 m² hoort er ook bij.
-  function ruimteTekst(n, kleinste) {
+  function ruimteTekst(n, kleinste, zaak) {
+    var wat = zaak ? "Voor een ruimte" : "Voor een kamer";
     return kleinste
-      ? "Voor een kamer tot ongeveer " + Math.round(n / 0.09) + " m²"
-      : "Voor een kamer van ongeveer " + Math.round(n / 0.12) + " tot " + Math.round(n / 0.09) + " m²";
+      ? wat + " tot ongeveer " + Math.round(n / 0.09) + " m²"
+      : wat + " van ongeveer " + Math.round(n / 0.12) + " tot " + Math.round(n / 0.09) + " m²";
   }
   function kleinsteMaat(card) {
     var kw = rtKw(card, true);
@@ -3331,20 +3407,22 @@ function rtKwVoorKeuze(maten, k) {
     }
     var uit = "";
     if (heeft(card, "single") && heeft(card, "multi") && card.dataset.kwMulti) {
-      if (!in_(card.dataset.kw)) uit += " Dit vermogen bestaat enkel als binnenunit voor multi-split.";
-      else if (!in_(card.dataset.kwMulti)) uit += " Dit vermogen bestaat enkel als set met een eigen buitenunit.";
+      if (!in_(card.dataset.kw)) uit += " Deze maat bestaat enkel voor een woning met meerdere kamers op één buitenunit.";
+      else if (!in_(card.dataset.kwMulti)) uit += " Deze maat bestaat enkel met een eigen buitenunit (voor één kamer).";
     }
-    if (in_(card.dataset.kwFase3Enkel)) uit += " Enkel in 3-fase (400 V).";
-    else if (in_(card.dataset.kwFase3)) uit += " Ook in 3-fase (400 V).";
+    if (in_(card.dataset.kwFase3Enkel)) uit += " Werkt enkel op krachtstroom (3-fase, 400 V): Rim kijkt na of u dat hebt.";
+    else if (in_(card.dataset.kwFase3)) uit += " Bestaat ook voor krachtstroom (3-fase, 400 V).";
     return uit;
   }
   // de zin onder de kW-knoppen: hoe u kiest, of voor welke kamer het gekozen vermogen past
   function kwZin(card, n) {
     var t = card.dataset.type;
-    if (t === "buiten") return "Welk vermogen past, hangt af van de binnenunits. Dat rekenen we voor u uit.";
-    if (n) return ruimteTekst(n, n === kleinsteMaat(card)) + "." + bestaatAls(card, n);
-    if (t === "mobiel") return "Twijfelt u? Rim helpt u graag kiezen.";
-    return "Twijfelt u? Het juiste vermogen bepalen we samen bij het gratis plaatsbezoek.";
+    if (t === "buiten") return "Welke buitenunit past, hangt af van de binnenunits die u kiest. Dat rekent Rim voor u uit.";
+    if (t === "mobiel") return n ? ruimteTekst(n, n === kleinsteMaat(card)) + "." : "Twijfelt u? Rim helpt u graag kiezen.";
+    var zaak = ["cassette", "kanaal", "plafond", "zuil"].indexOf(t) !== -1;
+    if (n) return ruimteTekst(n, n === kleinsteMaat(card), zaak) + "." + bestaatAls(card, n) + " Twijfelt u? Rim meet het na bij het gratis plaatsbezoek.";
+    if (t === "monoblock") return "Twijfelt u? De juiste maat bepalen we samen bij het gratis plaatsbezoek.";
+    return "Tik op de grootte van " + (zaak ? "de ruimte" : "uw kamer") + ". Twijfelt u? Rim meet het na bij het gratis plaatsbezoek.";
   }
   // Is er bij het openen al een vermogen gekozen? Eerst wat de bezoeker voor dit toestel koos
   // (op de kaart of op de detailpagina), anders de maat die past bij de filter Vermogen.
@@ -3434,8 +3512,7 @@ function rtKwVoorKeuze(maten, k) {
     var tags = el("div", "td-tags");
     tags.appendChild(el("span", "td-tag-" + groep, groep === "split" && !heeft(card, "single") ? "Binnenunit" : BADGES[groep]));
     if (card.dataset.type !== "buiten") tags.appendChild(el("span", null, TYPES[card.dataset.type] || ""));
-    if (heeft(card, "single")) tags.appendChild(el("span", null, "Single-split"));
-    if (heeft(card, "multi")) tags.appendChild(el("span", null, card.dataset.type === "buiten" ? "Voor multi-split" : "Multi-split"));
+    // geen "single-split" of "multi-split" meer als label (Rim, 10-12-2026: te technisch); de zin eronder zegt het in gewone taal
     info.appendChild(tags);
     var wie = voorWie(card);
     if (wie) info.appendChild(el("p", "td-wie", wie));
@@ -3529,7 +3606,17 @@ function rtKwVoorKeuze(maten, k) {
     // specificaties en meer uitleg
     var body = el("div", "td-body");
     var specs = el("div", "td-specs");
-    specs.appendChild(el("h2", null, "Specificaties"));
+    // GEWONE TAAL (Rim, 10-12-2026: "een kind moet het begrijpen"): eerst het belangrijkste in gewone woorden,
+    // de volledige technische gegevens blijven beschikbaar achter één tik.
+    var kort = kortGezegd(card);
+    if (kort) specs.appendChild(kort);
+    var tech = el("details", "td-tech");
+    var techKop = el("summary");
+    techKop.appendChild(el("b", null, "Alle technische gegevens"));
+    techKop.appendChild(el("small", null, "Voor wie het precies wil weten: afmetingen, geluid, verbruik ..."));
+    tech.appendChild(techKop);
+    var techIn = el("div", "td-tech-in");
+    tech.appendChild(techIn);
     var dl = el("dl");
     card.querySelectorAll(".device-specs > div").forEach(function (row) {
       var s = row.querySelectorAll("span");
@@ -3539,8 +3626,9 @@ function rtKwVoorKeuze(maten, k) {
       dl.appendChild(dt);
       dl.appendChild(el("dd", null, s[s.length - 1].textContent.replace(/(\d) (?=kW|m²|dB)/g, "$1\u00a0")));
     });
-    specs.appendChild(dl);
-    if (dl.querySelector(".v4-tip")) specs.appendChild(el("p", "td-note", "Bij een onderstreept woord staat een korte uitleg: tik of wijs erop."));
+    techIn.appendChild(dl);
+    if (dl.querySelector(".v4-tip")) techIn.appendChild(el("p", "td-note", "Bij een onderstreept woord staat een korte uitleg: tik of wijs erop."));
+    specs.appendChild(tech);
     body.appendChild(specs);
 
     // ALLE GEGEVENS PER VERMOGEN (Rim, 10-12-2026: "neem alle specificaties over zoals ze bij de
@@ -3550,7 +3638,7 @@ function rtKwVoorKeuze(maten, k) {
     var tekenLev = null;
     if (window.RT_TYPEN && RT_TYPEN[card.dataset.slug]) {
       var lev = el("div", "td-lev");
-      specs.appendChild(lev);
+      techIn.appendChild(lev);
       laadSpecs(card.dataset.slug, function (data) {
         if (!data || !data.v || !data.v.length) return;
         var getal = function (u) {
@@ -3573,7 +3661,7 @@ function rtKwVoorKeuze(maten, k) {
           lev.hidden = true;
           return;
         }
-        lev.appendChild(el("h2", null, kws.length > 1 ? "Alle gegevens per vermogen" : "Alle gegevens"));
+        lev.appendChild(el("h2", null, kws.length > 1 ? "Alle gegevens per maat" : "Alle gegevens"));
         var knoppen = el("div", "td-lev-kw");
         if (kws.length > 1) {
           knoppen.setAttribute("role", "group");
@@ -3624,7 +3712,7 @@ function rtKwVoorKeuze(maten, k) {
         // in de keuzelijst dezelfde namen als bij de kleurbolletjes
         var KLEUR_NL = { "natural white": "wit", "pearl white": "parelwit", "onyx black": "zwart", "ruby red": "robijnrood" };
         function naamUitv(u, fases, metType) {
-          var d = [zonderBuiten ? "Toestel" : u.rol === "set" ? "Set met buitenunit" : "Losse binnenunit voor multi-split"];
+          var d = [zonderBuiten ? "Toestel" : u.rol === "set" ? "Set met buitenunit" : "Losse binnenunit (meerdere kamers op één buitenunit)"];
           if (u.kleur) d.push(KLEUR_NL[u.kleur] || u.kleur);
           if (u.f3) d.push("3-fase");
           else if (fases) d.push("1-fase");
@@ -3712,7 +3800,7 @@ function rtKwVoorKeuze(maten, k) {
         el(
           "p",
           null,
-          "Dit toestel kan als single-split (één binnenunit op een eigen buitenunit) of als multi-split (meerdere binnenunits op één buitenunit). Wat het best past, hangt af van het aantal kamers en waar de buitenunit kan komen."
+          "Dit toestel kan op twee manieren: voor één kamer, met een eigen buitenunit, of samen met andere kamers op één gedeelde buitenunit. Wat het best past, hangt af van het aantal kamers en waar de buitenunit kan komen. Rim bekijkt dat met u."
         )
       );
     side.appendChild(weet);
@@ -3742,7 +3830,7 @@ function rtKwVoorKeuze(maten, k) {
       var kwGekozen = detail.querySelector(".device-kw-groot .kw-kop b");
       if (kwGekozen) {
         kwGekozen.textContent = "";
-        if (n == null) kwGekozen.appendChild(el("em", null, "kies hieronder"));
+        if (n == null) kwGekozen.appendChild(el("em", null, detail.querySelector(".device-kw-groot.kw-kamer") ? "" : "kies hieronder"));
         else kwGekozen.textContent = rtKwTekst(n) + " kW";
       }
       if (tekenLev) tekenLev();
@@ -3903,7 +3991,10 @@ function rtKwVoorKeuze(maten, k) {
     var soort = (card.querySelector(".device-brand") || {}).textContent || "";
     soort = soort.replace(/^Airco · /, "");
     soort = soort.charAt(0).toUpperCase() + soort.slice(1);
+    // gewone taal (Rim, 10-12-2026): de grootte van de kamer in plaats van het vermogen in kW
     var kw = card.dataset.kwTekst;
+    var k = rtKw(card);
+    if (k && ["buiten", "monoblock", "mobiel"].indexOf(card.dataset.type) === -1) kw = "tot ongeveer " + Math.round(k.max / 0.09) + "\u00a0m\u00b2";
     return kw ? soort + " · " + kw : soort;
   }
 
@@ -4358,7 +4449,11 @@ function rtKwVoorKeuze(maten, k) {
     Afmetingen: "Breedte × hoogte × diepte, in millimeter.",
     "Afmetingen binnenunit": "Breedte × hoogte × diepte, in millimeter.",
     "Afmetingen buitenunit": "Breedte × hoogte × diepte, in millimeter.",
-    Koudemiddel: "Het middel in het toestel dat de warmte verplaatst. R32 is het gangbare koudemiddel in nieuwe toestellen.",
+    Koudemiddel: "Het gas in het toestel waarmee het koelt en verwarmt. R32 is het gangbare koudemiddel in nieuwe toestellen.",
+    Koelvermogen: "Hoe sterk het toestel koelt, in kW. Hoe groter de kamer, hoe meer kW u nodig hebt (ongeveer 1 kW per 10 m\u00b2).",
+    Verwarmingsvermogen: "Hoe sterk het toestel verwarmt, in kW.",
+    "Multi-split": "Meerdere binnenunits (één per kamer) op één buitenunit.",
+    "Combineerbaar met": "De binnenunits die op deze buitenunit passen.",
   };
   // ook de tabel op een toestelpagina die al openstond bij het laden (die is opgebouwd vóór deze uitleg bestond)
   document.querySelectorAll(".device-specs > div > span:first-child, .td-specs dt > span:first-child").forEach(function (sp) {

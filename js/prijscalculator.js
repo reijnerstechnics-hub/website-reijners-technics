@@ -182,8 +182,8 @@
     var binnen = res.units.reduce(function (s, u) {
       return s + u.items.length;
     }, 0);
-    if (binnen === 1) return "1 binnenunit en 1 buitenunit";
-    if (n === 1) return "1 buitenunit met " + binnen + " binnenunits (multi-split)";
+    if (binnen === 1) return "1 toestel binnen en 1 toestel buiten";
+    if (n === 1) return "1 buitenunit met " + binnen + " binnenunits (één per kamer)";
     if (n === binnen) return binnen + " kamers, elk met een eigen buitenunit";
     return n + " buitenunits voor " + binnen + " binnenunits";
   }
@@ -280,7 +280,7 @@
       return h;
     },
     grootte: function () {
-      var h = q(state.n === 1 ? "Hoe groot is de kamer?" : "Hoe groot is elke kamer?", "Een schatting is genoeg. Daarmee kiezen we het juiste vermogen.");
+      var h = q(state.n === 1 ? "Hoe groot is de kamer?" : "Hoe groot is elke kamer?", "Een schatting is genoeg. Daarmee kiezen we een toestel dat sterk genoeg is.");
       var list = roomList();
       state.sizes.forEach(function (v, i) {
         h += '<div class="pc-room" data-i="' + i + '">';
@@ -382,7 +382,7 @@
         if (kMin === maten[0] && kMin > list[0].m2 * KW_PER_M2 + 0.3) kleinste = " (kleinste maat van dit model)";
       }
       h += '<ul class="pc-vs-info"><li>' + esc(opstelling(res)) + "</li>";
-      h += "<li>" + (kws.length > 1 ? "Binnenunits van " : "Vermogen ") + kwTxt(kMin) + (kMax > kMin ? " tot " + kwTxt(kMax) : "") + kleinste + "</li></ul>";
+      h += "<li>" + (kws.length > 1 ? "Per kamer de maat die past: " : "De maat die bij uw kamer past: ") + kwTxt(kMin) + (kMax > kMin ? " tot " + kwTxt(kMax) : "") + kleinste + "</li></ul>";
       h +=
         '<button type="button" class="btn ' +
         (on ? "btn-gold" : "v3-btn-line") +
