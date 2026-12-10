@@ -1637,16 +1637,21 @@ function rtGroep(type) {
 }
 // Vermogen van een toestel uit data-kw op de kaart: de modellen ("2,0 2,5 3,5")
 // of een bereik ("2,5-14,0"). Voor het kW-blok op de kaart en de filter op vermogen.
-function rtKw(card) {
+// alle: ook de maten die enkel als multi-split binnenunit bestaan (data-kw-multi), voor de
+// toestelpagina en de filter Vermogen.
+function rtKw(card, alle) {
   var maten = [];
   var bereik = null;
-  (card.dataset.kw || "").split(/\s+/).forEach(function (t) {
+  ((card.dataset.kw || "") + (alle && card.dataset.kwMulti ? " " + card.dataset.kwMulti : "")).split(/\s+/).forEach(function (t) {
     if (!t) return;
     var r = t.split("-").map(function (s) {
       return parseFloat(s.replace(",", "."));
     });
     if (r.length === 2) bereik = r;
-    else maten.push(r[0]);
+    else if (maten.indexOf(r[0]) === -1) maten.push(r[0]);
+  });
+  maten.sort(function (a, b) {
+    return a - b;
   });
   if (!maten.length && !bereik) return null;
   var alle = maten.concat(bereik || []);
@@ -2064,7 +2069,7 @@ function rtKwVoorKeuze(maten, k) {
   var BINNEN_LABEL = [/^Vooraanzicht$/, /^Binnenunit/, /^Klep dicht$/, /^(Cassette|Kanaalunit|Plafondunit)/];
   function binnenFoto(c) {
     var cta = c.querySelector(".device-cta");
-    var m = cta && window.RT_MEDIA ? window.RT_MEDIA[cta.dataset.model] : null;
+    var m = cta && window.RT_MEDIA ? window.RT_MEDIA[cta.dataset.model] || window.RT_MEDIA[c.dataset.mediaVan] : null;
     var fotos = (m && m.fotos) || [];
     for (var i = 0; i < BINNEN_LABEL.length; i++)
       for (var j = 0; j < fotos.length; j++) if (BINNEN_LABEL[i].test(fotos[j].label || "")) return fotos[j].src;
@@ -2119,7 +2124,12 @@ function rtKwVoorKeuze(maten, k) {
     tekst.appendChild(naam);
     // de typecode of reeks (niet als daar enkel het vermogen staat: dat staat al in de naam)
     if (sub && sub.textContent.trim() && !/\d\s*kW/i.test(sub.textContent)) tekst.appendChild(mk("span", "kwt-code", sub.textContent.trim()));
+    // de typenaam en het energielabel van dit vermogen, uit de gegevens van de leverancier (js/toestel-typen.js)
+    var gegevens = n !== null && window.RT_TYPEN && RT_TYPEN[c.dataset.slug];
+    var rij = gegevens && (gegevens[multiAan ? "m" : "s"] || gegevens.s || gegevens.m || {})[rtKwTekst(n)];
+    if (rij && rij[0]) tekst.appendChild(mk("span", "kwt-type", rij[0]));
     var kw = rtKw(c);
+    if (multiAan && c.dataset.kwMulti) kw = rtKw({ dataset: { kw: c.dataset.kwMulti } });
     var zonderBuiten = c.dataset.type === "monoblock" || c.dataset.type === "mobiel";
     var ruimte = c._zaak ? "Ruimte" : "Kamer";
     if (n !== null && !zonderBuiten)
@@ -2128,6 +2138,14 @@ function rtKwVoorKeuze(maten, k) {
         mk("span", "kwt-kamer", kw && n === kw.min ? ruimte + " tot ongeveer " + Math.round(n / 0.09) + "\u00a0m\u00b2" : ruimte + " van ongeveer " + Math.round(n / 0.12) + " tot " + Math.round(n / 0.09) + "\u00a0m\u00b2")
       );
     else if (n === null && c.dataset.kwTekst) tekst.appendChild(mk("span", "kwt-kamer", "Vermogen " + c.dataset.kwTekst));
+    var weetjes = [];
+    if (rij && rij[1]) weetjes.push("Energielabel " + rij[1]);
+    if (n !== null && !multiAan) {
+      var k3 = " " + rtKwTekst(n) + " ";
+      if ((" " + (c.dataset.kwFase3Enkel || "") + " ").indexOf(k3) !== -1) weetjes.push("enkel 3-fase");
+      else if ((" " + (c.dataset.kwFase3 || "") + " ").indexOf(k3) !== -1) weetjes.push("ook 3-fase");
+    }
+    if (weetjes.length) tekst.appendChild(mk("span", "kwt-weet", weetjes.join(" · ")));
     var zin = c.querySelector(".device-sys");
     if (zin && (multiAan || n === null || zonderBuiten)) tekst.appendChild(mk("span", multiAan ? "kwt-past" : "kwt-kamer", zin.textContent));
     var kleuren = c.querySelectorAll(".color-swatch");
@@ -2220,7 +2238,7 @@ function rtKwVoorKeuze(maten, k) {
   }
   // Bestaat het toestel in dit vermogen? (een maat uit data-kw, of binnen het bereik)
   function heeftKw(card, n) {
-    var kw = rtKw(card);
+    var kw = rtKw(card, true);
     if (!kw) return card._zoek.indexOf(rtKwTekst(n)) !== -1;
     return (
       kw.maten.some(function (m) {
@@ -2269,7 +2287,7 @@ function rtKwVoorKeuze(maten, k) {
   function pastKw(card, id) {
     var k = kwKeuze(id === undefined ? state.kw : id);
     if (!k) return true;
-    var kw = rtKw(card);
+    var kw = rtKw(card, true);
     if (!kw) return false;
     if (kw.bereik && kw.bereik[0] < k.tot && kw.bereik[1] >= k.van) return true;
     return kw.maten.some(function (n) {
@@ -2739,7 +2757,7 @@ function rtKwVoorKeuze(maten, k) {
   // daaronder elke maat waarin het toestel bestaat (uit data-kw op de kaart).
   // Op de detailpagina zijn de maten knoppen: de bezoeker kiest er een (zie kiesKw in bouw).
   function kwBlok(card, groot) {
-    var kw = rtKw(card);
+    var kw = rtKw(card, groot);
     if (!kw) return null;
     var kies = groot && kw.maten.length > 1;
     var box = el("div", "device-kw" + (groot ? " device-kw-groot" : ""));
@@ -2791,8 +2809,11 @@ function rtKwVoorKeuze(maten, k) {
     if (card.dataset.type === "buiten" && p) out.push(p[2] ? p[1] + " tot " + p[2] + " binnenunits" : p[1] + " binnenunits");
     // geluid: alleen als er een bereik vermeld is
     var dB = spec(card, ["Geluidsniveau binnen"]);
-    var d = dB.match(/\d+(,\d+)?/);
-    if (d && /[-\/]|vanaf/.test(dB) && !/^tot/.test(dB)) out.push("vanaf " + d[0] + " dB");
+    // (de leverancier schrijft de standen soms van hoog naar laag: "39 / 19 dB(A)", dus het laagste getal telt)
+    var d = (dB.replace(/\(.*?\)/g, " ").split("·")[0].match(/\d+(,\d+)?/g) || []).sort(function (a, b) {
+      return parseFloat(a.replace(",", ".")) - parseFloat(b.replace(",", "."));
+    });
+    if (d.length && /[-\/–]|vanaf/i.test(dB) && !/^tot/.test(dB)) out.push("vanaf " + d[0] + " dB");
     return out.filter(Boolean).slice(0, 3);
   }
 
@@ -3062,9 +3083,10 @@ function rtKwVoorKeuze(maten, k) {
   // ook voor de foto's op Realisaties (blok REALISATIES: FOTO'S PER PLEK)
   window.rtZoomViewer = zoomViewer;
 
-  function galerij(media, foto, img, model, naamVol) {
+  function galerij(media, foto, img, model, naamVol, mediaVan) {
     if (!img) return;
-    var m = typeof RT_MEDIA !== "undefined" ? RT_MEDIA[model] : null;
+    // mediaVan: een reeks zonder eigen foto's toont die van de verwante reeks (data-media-van op de kaart)
+    var m = typeof RT_MEDIA !== "undefined" ? RT_MEDIA[model] || RT_MEDIA[mediaVan] : null;
     var extra = m && m.fotos ? m.fotos.filter(function (f) { return f && f.src; }) : [];
     // de lijst voor de viewer: de getoonde foto (kaartfoto of gekozen kleur) + de extra foto's
     function lijst() {
@@ -3175,7 +3197,7 @@ function rtKwVoorKeuze(maten, k) {
     // de maten uit data-kw, anders de getallen uit de rij Koelvermogen.
     // Bij een bereik in data-kw (bv. "2,5-14,0") geen tabel maar één zin: de rij Koelvermogen
     // bevat dan ook getallen die geen maat zijn (bv. de grens voor 3-fase).
-    var kwi = rtKw(card);
+    var kwi = rtKw(card, true);
     var bereik = kwi && !kwi.maten.length && kwi.bereik;
     var nums = bereik
       ? []
@@ -3236,14 +3258,30 @@ function rtKwVoorKeuze(maten, k) {
       : "Voor een kamer van ongeveer " + Math.round(n / 0.12) + " tot " + Math.round(n / 0.09) + " m²";
   }
   function kleinsteMaat(card) {
-    var kw = rtKw(card);
+    var kw = rtKw(card, true);
     return kw && kw.maten.length ? Math.min.apply(null, kw.maten) : null;
+  }
+  // Hoe een vermogen bestaat (gegevens van de leverancier op de kaart: data-kw = als set,
+  // data-kw-multi = als losse binnenunit voor multi-split, data-kw-fase3 = ook of enkel in 3-fase).
+  function bestaatAls(card, n) {
+    var k = " " + rtKwTekst(n) + " ";
+    function in_(lijst) {
+      return (" " + (lijst || "") + " ").indexOf(k) !== -1;
+    }
+    var uit = "";
+    if (heeft(card, "single") && heeft(card, "multi") && card.dataset.kwMulti) {
+      if (!in_(card.dataset.kw)) uit += " Dit vermogen bestaat enkel als binnenunit voor multi-split.";
+      else if (!in_(card.dataset.kwMulti)) uit += " Dit vermogen bestaat enkel als set met een eigen buitenunit.";
+    }
+    if (in_(card.dataset.kwFase3Enkel)) uit += " Enkel in 3-fase (400 V).";
+    else if (in_(card.dataset.kwFase3)) uit += " Ook in 3-fase (400 V).";
+    return uit;
   }
   // de zin onder de kW-knoppen: hoe u kiest, of voor welke kamer het gekozen vermogen past
   function kwZin(card, n) {
     var t = card.dataset.type;
     if (t === "buiten") return "Welk vermogen past, hangt af van de binnenunits. Dat rekenen we voor u uit.";
-    if (n) return ruimteTekst(n, n === kleinsteMaat(card)) + ".";
+    if (n) return ruimteTekst(n, n === kleinsteMaat(card)) + "." + bestaatAls(card, n);
     if (t === "mobiel") return "Twijfelt u? Rim helpt u graag kiezen.";
     return "Twijfelt u? Het juiste vermogen bepalen we samen bij het gratis plaatsbezoek.";
   }
@@ -3252,6 +3290,29 @@ function rtKwVoorKeuze(maten, k) {
   function startKw(id, maten) {
     if (kwPerToestel.hasOwnProperty(id)) return kwPerToestel[id];
     return rtKwVoorKeuze(maten, window.rtKwFilter && window.rtKwFilter());
+  }
+
+  // de gegevens van de leverancier voor één toestel (zie ALLE GEGEVENS PER VERMOGEN in bouw).
+  // Met XMLHttpRequest, zodat het ook werkt als fetch tijdens een test is uitgeschakeld.
+  var specCache = {};
+  var specVersie = ((document.querySelector('script[src*="js/main.js?v="]') || {}).src || "").split("?v=")[1] || "";
+  function laadSpecs(id, klaar) {
+    if (specCache.hasOwnProperty(id)) return klaar(specCache[id]);
+    var x = new XMLHttpRequest();
+    x.open("GET", "assets/data/specs/" + id + ".json" + (specVersie ? "?v=" + specVersie : ""));
+    x.onload = function () {
+      var d = null;
+      if (x.status === 200)
+        try {
+          d = JSON.parse(x.responseText);
+        } catch (e) {}
+      specCache[id] = d;
+      klaar(d);
+    };
+    x.onerror = function () {
+      klaar(null);
+    };
+    x.send();
   }
 
   function bouw(card) {
@@ -3294,7 +3355,7 @@ function rtKwVoorKeuze(maten, k) {
     var bolletjes = foto.querySelector(".color-swatches");
     if (bolletjes) bolletjes.insertBefore(el("span", "kleur-lbl", "Kleur"), bolletjes.firstChild);
     // fotoreeks (klep open, zijkant, buitenunit ...), inzoomen en de merkvideo (js/toestel-media.js)
-    galerij(media, foto, img, model, merkNaam + " " + naam);
+    galerij(media, foto, img, model, merkNaam + " " + naam, card.dataset.mediaVan);
     top.appendChild(media);
 
     var info = el("div", "td-info");
@@ -3358,7 +3419,8 @@ function rtKwVoorKeuze(maten, k) {
     // "Zie dit toestel in een woonkamer" (Rims keuze van 3-11-2026): enkel voor wandmodellen. Opent
     // js/woonkamer.js: de binnenunit op ware grootte aan de muur van een lichte, donkere of warme woonkamer.
     // Het stappenplan "Plan uw plaatsing" (js/zicht.js, window.rtZicht.open) staat geparkeerd tot december 2026.
-    if (card.dataset.type === "wand") {
+    // (niet bij een nieuw wandmodel waar nog geen woonkamerfoto's van zijn: data-geen-kamer op de kaart)
+    if (card.dataset.type === "wand" && !card.hasAttribute("data-geen-kamer")) {
       var kamer = el("button", "td-kamer", "");
       kamer.type = "button";
       kamer.addEventListener("click", function () {
@@ -3420,6 +3482,143 @@ function rtKwVoorKeuze(maten, k) {
     if (dl.querySelector(".v4-tip")) specs.appendChild(el("p", "td-note", "Bij een onderstreept woord staat een korte uitleg: tik of wijs erop."));
     body.appendChild(specs);
 
+    // ALLE GEGEVENS PER VERMOGEN (Rim, 10-12-2026: "neem alle specificaties over zoals ze bij de
+    // groothandel staan"). Per toestel één bestand assets/data/specs/<slug>.json met elke uitvoering
+    // (set of losse binnenunit, vermogen, kleur, 1- of 3-fase, typenaam en alle regels). Het bestand
+    // laadt pas als de pagina van het toestel opent. Zie README, Gegevens van de leverancier.
+    var tekenLev = null;
+    if (window.RT_TYPEN && RT_TYPEN[card.dataset.slug]) {
+      var lev = el("div", "td-lev");
+      specs.appendChild(lev);
+      laadSpecs(card.dataset.slug, function (data) {
+        if (!data || !data.v || !data.v.length) return;
+        var getal = function (u) {
+          return parseFloat(u.kw.replace(",", "."));
+        };
+        var kws = [];
+        data.v.forEach(function (u) {
+          if (kws.indexOf(getal(u)) === -1) kws.push(getal(u));
+        });
+        kws.sort(function (a, b) {
+          return a - b;
+        });
+        var zonderBuiten = card.dataset.type === "monoblock" || card.dataset.type === "mobiel";
+        lev.appendChild(el("h2", null, kws.length > 1 ? "Alle gegevens per vermogen" : "Alle gegevens"));
+        var knoppen = el("div", "td-lev-kw");
+        if (kws.length > 1) {
+          knoppen.setAttribute("role", "group");
+          knoppen.setAttribute("aria-label", "Toon de gegevens van een vermogen");
+          kws.forEach(function (n) {
+            var b = el("button", null, rtKwTekst(n) + " kW");
+            b.type = "button";
+            b.dataset.kw = n;
+            b.addEventListener("click", function () {
+              levKw = n;
+              // hetzelfde vermogen is meteen ook bovenaan gekozen (offerte, WhatsApp en e-mail)
+              if (kwKnoppen.length) {
+                kwPerToestel[card.dataset.slug] = n;
+                kiesKw(n);
+              } else tekenLev();
+            });
+            knoppen.appendChild(b);
+          });
+          lev.appendChild(knoppen);
+        }
+        var keuze = el("label", "td-lev-uitv");
+        keuze.appendChild(el("span", null, "Uitvoering"));
+        var sel = el("select");
+        keuze.appendChild(sel);
+        lev.appendChild(keuze);
+        var typeP = el("p", "td-lev-type");
+        lev.appendChild(typeP);
+        var dl2 = el("dl");
+        lev.appendChild(dl2);
+        var leeg = el("p", "td-lev-leeg", "Van deze uitvoering staat er geen technische fiche bij de leverancier. Rim bezorgt u de gegevens bij de offerte.");
+        lev.appendChild(leeg);
+        lev.appendChild(el("p", "td-note", "Gegevens volgens de leverancier" + (data.datum ? ", stand " + data.datum : "") + ". Wijzigingen door de fabrikant zijn mogelijk."));
+        var levKw = null;
+        var uitvKeuze = {}; // de uitvoering die de bezoeker zelf koos, per vermogen
+        // de kleur op de site ("zwart") naast de naam bij de leverancier ("onyx black")
+        function kleurWoord(s) {
+          var ENG = { black: "zwart", white: "wit", silver: "zilver", red: "rood", wood: "hout", pearl: "parel", grey: "grijs", gray: "grijs" };
+          return s
+            .toLowerCase()
+            .replace(/[a-z]+/g, function (w) {
+              return ENG[w] || w;
+            })
+            .replace(/[^a-z]/g, "");
+        }
+        function naamUitv(u, fases, metType) {
+          var d = [zonderBuiten ? "Toestel" : u.rol === "set" ? "Set met buitenunit" : "Losse binnenunit voor multi-split"];
+          if (u.kleur) d.push(u.kleur);
+          if (u.f3) d.push("3-fase");
+          else if (fases) d.push("1-fase");
+          if (metType && u.type) d.push(u.type);
+          return d.join(" · ");
+        }
+        tekenLev = function () {
+          var n = gekozen !== null && kws.indexOf(gekozen) !== -1 ? gekozen : levKw !== null ? levKw : kws[0];
+          levKw = n;
+          Array.prototype.forEach.call(knoppen.children, function (b) {
+            b.setAttribute("aria-pressed", parseFloat(b.dataset.kw) === n ? "true" : "false");
+          });
+          var lijst = data.v
+            .filter(function (u) {
+              return getal(u) === n;
+            })
+            .sort(function (a, b) {
+              return (a.rol === "set" ? 0 : 1) - (b.rol === "set" ? 0 : 1) || (a.f3 ? 1 : 0) - (b.f3 ? 1 : 0);
+            });
+          var fases =
+            lijst.some(function (u) {
+              return u.f3;
+            }) &&
+            lijst.some(function (u) {
+              return !u.f3;
+            });
+          sel.innerHTML = "";
+          lijst.forEach(function (u, i) {
+            var o = el("option", null, naamUitv(u, fases, true));
+            o.value = i;
+            sel.appendChild(o);
+          });
+          keuze.hidden = lijst.length < 2;
+          // welke uitvoering: wat de bezoeker koos, anders de gekozen kleur, anders de eerste met gegevens
+          var k = uitvKeuze.hasOwnProperty(n) ? uitvKeuze[n] : -1;
+          if (k < 0 && kleur)
+            lijst.forEach(function (u, i) {
+              var kl = kleurWoord(u.kleur || "");
+              var mijn = kleurWoord(kleur);
+              if (k < 0 && kl && u.r.length && (mijn.indexOf(kl) !== -1 || kl.indexOf(mijn) !== -1)) k = i;
+            });
+          if (k < 0)
+            lijst.forEach(function (u, i) {
+              if (k < 0 && u.r.length) k = i;
+            });
+          if (k < 0) k = 0;
+          sel.value = k;
+          var u = lijst[k];
+          typeP.textContent = naamUitv(u, fases, false);
+          if (u.type) {
+            typeP.appendChild(document.createTextNode(" · type "));
+            typeP.appendChild(el("b", null, u.type));
+          }
+          dl2.innerHTML = "";
+          u.r.forEach(function (r) {
+            dl2.appendChild(el("dt", null, r[0]));
+            dl2.appendChild(el("dd", null, r[1]));
+          });
+          dl2.hidden = !u.r.length;
+          leeg.hidden = !!u.r.length;
+        };
+        sel.addEventListener("change", function () {
+          uitvKeuze[levKw] = parseInt(sel.value, 10);
+          tekenLev();
+        });
+        tekenLev();
+      });
+    }
+
     var side = el("div", "td-side");
     var kw = vermogenTabel(card, model);
     if (kw) side.appendChild(kw);
@@ -3458,6 +3657,7 @@ function rtKwVoorKeuze(maten, k) {
         b.setAttribute("aria-pressed", parseFloat(b.dataset.kw) === n ? "true" : "false");
       });
       kwUitleg.textContent = kwZin(card, n);
+      if (tekenLev) tekenLev();
       detail.querySelectorAll(".td-kw tr[data-kw]").forEach(function (tr) {
         tr.classList.toggle("on", parseFloat(tr.dataset.kw) === n);
       });
@@ -3473,6 +3673,7 @@ function rtKwVoorKeuze(maten, k) {
       sw.addEventListener("click", function () {
         kleur = kleurNaam(sw);
         werkBij();
+        if (tekenLev) tekenLev();
       });
     });
     var actieveKleur = media.querySelector(".color-swatch.active");
@@ -3486,7 +3687,7 @@ function rtKwVoorKeuze(maten, k) {
           kiesKw(kwPerToestel[card.dataset.slug]);
         });
       });
-      kiesKw(startKw(card.dataset.slug, rtKw(card).maten));
+      kiesKw(startKw(card.dataset.slug, rtKw(card, true).maten));
     }
 
     // andere toestellen van hetzelfde merk
@@ -3544,7 +3745,27 @@ function rtKwVoorKeuze(maten, k) {
 
   // De navigatie (bovenaan dit bestand) vraagt via deze functie of een
   // #toestel-... link bestaat, en laat de detailpagina dan opbouwen.
+  // Toestellen die op 10-12-2026 een andere naam kregen (de zakelijke reeksen staan nu apart,
+  // zoals bij de groothandel): een oud adres opent de nieuwe pagina.
+  var OUDE_NAMEN = {
+    "LG Cassette 4-weg CT- en UT-serie": "LG Cassette 4-weg Compact",
+    "LG Kanaalunit CL / CM / UM / UB": "LG Kanaalunit low static",
+    "LG Plafondmodel UV-serie": "LG Plafondmodel Standaard",
+    "Mitsubishi Electric Cassette 4-weg SLZ-M / PLA-M": "Mitsubishi Electric Cassette 4-weg SLZ-M",
+    "Mitsubishi Electric Kanaalunit SEZ-M / PEAD-M": "Mitsubishi Electric Kanaalunit SEZ-M",
+    "MHI Cassette 4-weg FDTC / FDT": "MHI Cassette 4-weg FDTC Hyper Inverter",
+    "MHI Kanaalunit Premium / FDUM / FDU": "MHI Kanaalunit Premium",
+    "MHI Plafondmodel FDE": "MHI Plafondmodel FDE Hyper Inverter",
+    "Toshiba Cassette 4-weg": "Toshiba Cassette Standaard Digital Inverter",
+    "Toshiba Kanaalunit": "Toshiba Kanaalunit Standaard Digital Inverter",
+    "LG Standard Plus Smart Inverter Multi · PM05SP / PM15SP": "LG Standard Plus Smart Inverter Multi · PM15SP",
+  };
+  var oudAdres = {};
+  Object.keys(OUDE_NAMEN).forEach(function (oud) {
+    if (!bySlug[slug(oud)] && bySlug[slug(OUDE_NAMEN[oud])]) oudAdres[slug(oud)] = slug(OUDE_NAMEN[oud]);
+  });
   window.rtToestelInfo = function (id) {
+    if (oudAdres[id]) id = oudAdres[id];
     var card = bySlug[id];
     if (!card) return null;
     bouw(card);

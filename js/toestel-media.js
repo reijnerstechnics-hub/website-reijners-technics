@@ -230,7 +230,7 @@ var RT_MEDIA ={
     ],
     "video": null
   },
-  "LG Standard Plus Smart Inverter Multi · PM05SP / PM15SP": {
+  "LG Standard Plus Smart Inverter Multi · PM15SP": {
     "fotos": [
       {
         "src": "assets/img/t-lg-standard-plus-smart-inverter-multi-pm05sp-pm15sp-2.webp",
@@ -245,7 +245,7 @@ var RT_MEDIA ={
     ],
     "video": null
   },
-  "LG Cassette 4-weg CT- en UT-serie": {
+  "LG Cassette 4-weg Compact": {
     "fotos": [
       {
         "src": "assets/img/t-lg-cassette-4-weg-ct-en-ut-serie-2.webp",
@@ -264,7 +264,7 @@ var RT_MEDIA ={
       "kanaal": "LG Benelux"
     }
   },
-  "LG Kanaalunit CL / CM / UM / UB": {
+  "LG Kanaalunit low static": {
     "fotos": [
       {
         "src": "assets/img/t-lg-kanaalunit-cl-cm-um-ub-2.webp",
@@ -307,7 +307,7 @@ var RT_MEDIA ={
       "kanaal": "LG Australia"
     }
   },
-  "LG Plafondmodel UV-serie": {
+  "LG Plafondmodel Standaard": {
     "fotos": [
       {
         "src": "assets/img/t-lg-plafondmodel-uv-serie-2.webp",
@@ -434,7 +434,7 @@ var RT_MEDIA ={
     ],
     "video": null
   },
-  "Toshiba Cassette 4-weg": {
+  "Toshiba Cassette Standaard Digital Inverter": {
     "fotos": [
       {
         "src": "assets/img/t-toshiba-cassette-4-weg-2.webp",
@@ -454,7 +454,7 @@ var RT_MEDIA ={
     ],
     "video": null
   },
-  "Toshiba Kanaalunit": {
+  "Toshiba Kanaalunit Standaard Digital Inverter": {
     "fotos": [
       {
         "src": "assets/img/t-toshiba-kanaalunit-2.webp",
@@ -653,7 +653,7 @@ var RT_MEDIA ={
       "kanaal": "Mitsubishi Electric Warmtepompen & Airconditioners"
     }
   },
-  "Mitsubishi Electric Cassette 4-weg SLZ-M / PLA-M": {
+  "Mitsubishi Electric Cassette 4-weg SLZ-M": {
     "fotos": [
       {
         "src": "assets/img/t-mitsubishi-electric-cassette-4-weg-slz-m-pla-m-2.webp",
@@ -716,7 +716,7 @@ var RT_MEDIA ={
     ],
     "video": null
   },
-  "Mitsubishi Electric Kanaalunit SEZ-M / PEAD-M": {
+  "Mitsubishi Electric Kanaalunit SEZ-M": {
     "fotos": [
       {
         "src": "assets/img/t-mitsubishi-electric-kanaalunit-sez-m-pead-m-2.webp",
@@ -859,7 +859,7 @@ var RT_MEDIA ={
     ],
     "video": null
   },
-  "MHI Cassette 4-weg FDTC / FDT": {
+  "MHI Cassette 4-weg FDTC Hyper Inverter": {
     "fotos": [
       {
         "src": "assets/img/t-mhi-cassette-4-weg-fdtc-fdt-2.webp",
@@ -878,7 +878,7 @@ var RT_MEDIA ={
       "kanaal": "Mitsubishi Heavy Industries Air Conditioning Europe Ltd"
     }
   },
-  "MHI Kanaalunit Premium / FDUM / FDU": {
+  "MHI Kanaalunit Premium": {
     "fotos": [
       {
         "src": "assets/img/t-mhi-kanaalunit-premium-fdum-fdu-2.webp",
@@ -898,7 +898,7 @@ var RT_MEDIA ={
     ],
     "video": null
   },
-  "MHI Plafondmodel FDE": {
+  "MHI Plafondmodel FDE Hyper Inverter": {
     "fotos": [
       {
         "src": "assets/img/t-mhi-plafondmodel-fde-2.webp",

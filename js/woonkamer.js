@@ -61,7 +61,7 @@
     "LG Artcool AI Matt Black|": "lg-artcool-ai-matt-black",
     "LG Artcool Gallery Special|": "lg-artcool-gallery-special",
     "LG Artcool LCD Gallery Premium|": "lg-artcool-lcd-gallery-premium",
-    "LG Standard Plus Smart Inverter Multi · PM05SP / PM15SP|": "lg-standard-plus-smart-inverter-multi-pm05sp-pm15sp",
+    "LG Standard Plus Smart Inverter Multi · PM15SP|": "lg-standard-plus-smart-inverter-multi-pm05sp-pm15sp",
     "LG Standard 2 MS07ET multi-split binnenunit|": "lg-standard-2-ms07et-multi-split-binnenunit",
     "Mitsubishi Electric MSZ-HR instapreeks|": "mitsubishi-electric-msz-hr-instapreeks",
     "Mitsubishi Electric MSZ-AY Compact|": "mitsubishi-electric-msz-ay-compact",
