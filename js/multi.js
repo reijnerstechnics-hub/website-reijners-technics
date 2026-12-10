@@ -42,7 +42,7 @@ var RT_MULTI = [
     merk: "me",
     titel: "Mitsubishi Electric MXZ-F",
     past: "Mitsubishi Electric MXZ-F-buitenunit",
-    maten: [[2, "3,3", "MXZ-2F33VF"], [2, "4,2", "MXZ-2F42VF"], [2, "5,3", "MXZ-2F53VF"], [3, "5,4", "MXZ-3F54VF"], [3, "6,8", "MXZ-3F68VF"], [4, "7,2", "MXZ-4F72VF"], [4, "8,0", "MXZ-4F80VF"], [4, "8,3", "MXZ-4F83VF"], [5, "10,2", "MXZ-5F102VF"], [6, "12,2", "MXZ-6F122VF"]],
+    maten: [[2, "4,2", "MXZ-2F42VF"], [2, "5,3", "MXZ-2F53VF"], [3, "5,4", "MXZ-3F54VF"], [3, "6,8", "MXZ-3F68VF"], [4, "7,2", "MXZ-4F72VF"], [4, "8,0", "MXZ-4F80VF"], [4, "8,3", "MXZ-4F83VF"], [5, "10,2", "MXZ-5F102VF"], [6, "12,2", "MXZ-6F122VF"]],
   },
   {
     id: "me-mxz-ha",
