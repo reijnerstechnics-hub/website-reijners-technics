@@ -13085,3 +13085,246 @@ a.ms-maat:hover {
     font-size: 0.88rem;
   }
 }
+
+/* ---------- ASSORTIMENT EN ENERGIELABEL in de zijbalk van Toestellen (Rim, 14-12-2026) ----------
+   Links de reeksen van het gekozen merk, daaronder de grootte van de kamer
+   en vakjes voor het energielabel. Boven de lijst het aantal toestellen en de gekozen filters. */
+.cat-groep + .cat-groep {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.cat-groep > h4:first-child {
+  margin-top: 0;
+}
+.cat-boom > h4:first-child {
+  font-family: var(--font-kop);
+  font-size: 1.05rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.cat-boom .cat-btn {
+  font-weight: 700;
+  color: var(--ink);
+}
+.cat-boom .cat-btn.on {
+  color: var(--gold-text);
+}
+.reeks-btn,
+.label-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 1px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  color: var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.reeks-btn {
+  position: relative;
+  padding-left: 24px;
+}
+.reeks-btn::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: -1px;
+  bottom: -1px;
+  width: 1px;
+  background: var(--line);
+}
+.reeks-btn > span,
+.label-btn > span {
+  flex: 1;
+  min-width: 0;
+}
+.reeks-btn small {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.reeks-btn em,
+.label-btn em {
+  flex: none;
+  min-width: 26px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  font-style: normal;
+  font-size: 0.76rem;
+  font-weight: 400;
+  text-align: center;
+  color: var(--muted);
+}
+.reeks-btn:hover,
+.label-btn:hover {
+  background: var(--surface-alt);
+}
+.reeks-btn.on {
+  background: var(--gold-tint);
+  color: var(--gold-text);
+  font-weight: 700;
+}
+.reeks-btn.on small {
+  color: var(--gold-text);
+}
+.reeks-btn.on em {
+  background: #fff;
+  color: var(--gold-text);
+}
+.reeks-btn:focus-visible,
+.label-btn:focus-visible,
+.stand-chip:focus-visible,
+.stand-wis:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* het vakje: leeg, of donker met een vinkje */
+.label-btn::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+  background: #fff;
+}
+.label-btn.on::before {
+  border-color: var(--ink);
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+.label-btn > span {
+  font-weight: 700;
+  color: var(--ink);
+}
+.cat-toon {
+  display: none;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.lijst-stand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 16px;
+  font-size: 0.98rem;
+  color: var(--body);
+}
+.lijst-stand[hidden] {
+  display: none;
+}
+.stand-aantal {
+  margin-right: 6px;
+}
+.stand-aantal b {
+  color: var(--ink);
+}
+.stand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.stand-chip i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface-alt);
+  font-style: normal;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--muted);
+}
+.stand-chip:hover {
+  border-color: var(--gold);
+}
+.stand-chip:hover i {
+  background: var(--gold-tint);
+  color: var(--gold-text);
+}
+.stand-wis {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--sky);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  /* smal scherm: elke groep onder elkaar; de soorten en labels als knopjes naast elkaar,
+     de reeksen van één merk als lijst (zo blijft zichtbaar welke reeks bij welke soort hoort) */
+  .cat-list {
+    display: block;
+  }
+  .cat-groep {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cat-groep > h4 {
+    flex-basis: 100%;
+    margin-bottom: 4px;
+  }
+  .cat-groep.cat-boom {
+    display: block;
+  }
+  .cat-boom .cat-btn {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+  .reeks-btn {
+    min-height: 44px;
+  }
+  .label-btn {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+  }
+  .stand-chip,
+  .stand-wis {
+    min-height: 44px;
+  }
+}
+@media (max-width: 860px) {
+  .toestellen-sidebar.v4-open .cat-toon {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 18px;
+  }
+}

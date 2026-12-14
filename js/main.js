@@ -1709,6 +1709,12 @@ function rtKwVoorKeuze(maten, k) {
   actief.appendChild(actiefWis);
   var hoofd = lijst.querySelector(".toestellen-main");
   if (hoofd) hoofd.insertBefore(actief, hoofd.firstChild);
+  // Regel boven de lijst zonder zoekopdracht: het aantal toestellen en de gekozen filters (Rim, 14-12-2026)
+  var stand = document.createElement("div");
+  stand.className = "lijst-stand";
+  stand.setAttribute("aria-live", "polite");
+  stand.hidden = true;
+  if (hoofd) hoofd.insertBefore(stand, hoofd.firstChild);
 
   // Binnen elk merk de kaarten altijd in dezelfde volgorde zetten, per soort
   // (zie RT_SOORTEN). Een nieuwe kaart mag dus overal in het merkblok staan.
@@ -1802,7 +1808,14 @@ function rtKwVoorKeuze(maten, k) {
     return CATS[0];
   }
 
-  var state = { soort: "een", merk: null, cat: "alle", q: "", kw: null };
+  // reeks: het nummer van de kaart die in "Assortiment" gekozen is (null: alle reeksen);
+  // lk en lv: de aangevinkte energielabels bij koelen en bij verwarmen
+  var state = { soort: "een", merk: null, cat: "alle", q: "", kw: null, reeks: null, lk: {}, lv: {} };
+  function wisKeuzes() {
+    state.reeks = null;
+    state.lk = {};
+    state.lv = {};
+  }
 
   // ---------- DE BALK MET VIER KEUZES (Rim, 10-12-2026, zoals bij de groothandel) ----------
   // een: single-split voor thuis (wand- en vloermodellen) · meer: multi-split, per buitenunit
@@ -1861,8 +1874,11 @@ function rtKwVoorKeuze(maten, k) {
     return kw && kw.maten.length ? kw.maten.slice() : [null];
   }
   // de maten die nu zichtbaar zijn: binnen de filter Vermogen en een vermogen in de zoekopdracht
-  function matenNu(c, multi, keuze, qKw) {
+  // lab: "" = beide filters op energielabel tellen mee, "k" of "v" = die ene niet (voor de aantallen
+  // naast de vakjes), niet meegegeven = geen filter op energielabel
+  function matenNu(c, multi, keuze, qKw, lab) {
     return alleMaten(c, multi).filter(function (n) {
+      if (lab !== undefined && !pastLabel(c, n, multi, lab)) return false;
       if (n === null) return true;
       if (keuze && !(n >= keuze.van && n < keuze.tot)) return false;
       return (
@@ -1873,6 +1889,47 @@ function rtKwVoorKeuze(maten, k) {
       );
     });
   }
+  // ---------- ASSORTIMENT EN ENERGIELABEL (Rim, 14-12-2026) ----------
+  // Links naast de lijst: de reeksen van het gekozen merk (elke kaart is een reeks), en vakjes voor
+  // het energielabel bij koelen en bij verwarmen. Het label komt per vermogen uit js/toestel-typen.js.
+  var LABELS = ["A+++", "A++", "A+", "A", "B"];
+  // welk: 1 = koelen, 2 = verwarmen
+  function labelVan(c, n, multi, welk) {
+    if (n === null || !window.RT_TYPEN) return "";
+    var g = RT_TYPEN[c.dataset.slug];
+    var rij = g && (g[multi ? "m" : "s"] || g.s || g.m || {})[rtKwTekst(n)];
+    return (rij && rij[welk]) || "";
+  }
+  function vinkjes(o) {
+    return Object.keys(o).filter(function (k) {
+      return o[k];
+    });
+  }
+  function pastLabel(c, n, multi, zonder) {
+    var k = vinkjes(state.lk);
+    var w = vinkjes(state.lv);
+    if (zonder !== "k" && k.length && k.indexOf(labelVan(c, n, multi, 1)) === -1) return false;
+    if (zonder !== "v" && w.length && w.indexOf(labelVan(c, n, multi, 2)) === -1) return false;
+    return true;
+  }
+  function pastReeks(c) {
+    return state.reeks === null || cards[state.reeks] === c;
+  }
+  // de naam van een reeks zoals op de tegels, met klein erachter wat op de kaart onder de naam staat
+  function reeksNaam(c) {
+    var h3 = c.querySelector("h3").cloneNode(true);
+    var sub = h3.querySelector(".device-sub");
+    var klein = "";
+    if (sub) {
+      h3.removeChild(sub);
+      klein = sub.textContent.trim().replace(/,? ?multi-split (binnen|buiten)unit/i, "").replace(/^,\s*/, "");
+      if (/\d\s*kW|poorten|binnenunits/i.test(klein)) klein = "";
+      // een binnenunit die enkel bij "Meerdere kamers" bestaat: dat zegt de lijst er dan bij
+      if (!klein && !multiAan && /multi-split binnenunit/i.test(sub.textContent)) klein = "voor meerdere kamers";
+    }
+    return { naam: h3.textContent.trim(), klein: klein };
+  }
+
   // een vermogen in de zoekopdracht ("3,5", "3,5 kW" of "5 kW"), zelfde regel als pastBij
   function zoekVermogens(q) {
     var uit = [];
@@ -1952,6 +2009,7 @@ function rtKwVoorKeuze(maten, k) {
     state.soort = s;
     state.cat = "alle";
     state.kw = null;
+    wisKeuzes();
     pasMerk();
     render();
   }
@@ -2393,16 +2451,23 @@ function rtKwVoorKeuze(maten, k) {
     var qKw = zoekVermogens(state.q);
 
     catBox.innerHTML = "";
+    // de reeksen van één merk staan als "Assortiment" bovenaan; bij alle merken samen en tijdens het
+    // zoeken blijft het de lijst "Soort toestel"
+    var boom = !state.q && state.merk !== "alle";
+    if (!boom) state.reeks = null;
+    else if (state.reeks !== null && !(cards[state.reeks] && vanMerk(cards[state.reeks]))) state.reeks = null;
+    var kamerBox = document.createElement("div");
+    kamerBox.className = "cat-groep cat-groep-kamer";
 
-    // bovenaan: het vermogen dat u nodig hebt (knoppen zonder toestellen zijn grijs)
+    // het vermogen dat u nodig hebt (knoppen zonder toestellen zijn grijs)
     var kwKop = document.createElement("h4");
     kwKop.textContent = "Hoe groot is uw kamer?";
     var kwUitleg = document.createElement("small");
     kwUitleg.textContent = "een schatting is genoeg";
     kwKop.appendChild(kwUitleg);
-    catBox.appendChild(kwKop);
+    kamerBox.appendChild(kwKop);
     var voorKw = cards.filter(function (c) {
-      return vanMerk(c) && past(c) && zoekCat(state.cat).test(c);
+      return vanMerk(c) && past(c) && zoekCat(state.cat).test(c) && pastReeks(c);
     });
     var kwRij = document.createElement("div");
     kwRij.className = "kw-keuze";
@@ -2419,7 +2484,7 @@ function rtKwVoorKeuze(maten, k) {
       b.appendChild(sub);
       if (k.id) {
         b.disabled = !voorKw.some(function (c) {
-          return pastKw(c, k.id) && matenNu(c, multiAan, k, qKw).length;
+          return pastKw(c, k.id) && matenNu(c, multiAan, k, qKw, "").length;
         });
       }
       var on = (state.kw || "") === k.id;
@@ -2427,10 +2492,17 @@ function rtKwVoorKeuze(maten, k) {
       b.setAttribute("aria-pressed", on ? "true" : "false");
       kwRij.appendChild(b);
     });
-    catBox.appendChild(kwRij);
+    kamerBox.appendChild(kwRij);
+    var soortBox = document.createElement("div");
+    soortBox.className = "cat-groep cat-groep-soort" + (boom ? " cat-boom" : "");
     var soortKop = document.createElement("h4");
-    soortKop.textContent = "Soort toestel";
-    catBox.appendChild(soortKop);
+    soortKop.textContent = boom ? "Assortiment" : "Soort toestel";
+    if (boom) {
+      var soortUitleg = document.createElement("small");
+      soortUitleg.textContent = "de reeksen van " + (RT_MERKEN[state.merk] || "dit merk");
+      soortKop.appendChild(soortUitleg);
+    }
+    soortBox.appendChild(soortKop);
 
     // categorieën van dit merk (en deze zoekopdracht en dit vermogen), met het aantal toestellen
     var mijn = cards.filter(function (c) {
@@ -2438,9 +2510,28 @@ function rtKwVoorKeuze(maten, k) {
     });
     var kop = null;
     var gevonden = false;
+    function knop(klasse, naamTekst, kleinTekst, n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = klasse;
+      var naam = document.createElement("span");
+      naam.textContent = naamTekst;
+      if (kleinTekst) {
+        var kl = document.createElement("small");
+        kl.textContent = kleinTekst;
+        naam.appendChild(kl);
+      }
+      var aantal = document.createElement("em");
+      aantal.textContent = n;
+      b.appendChild(naam);
+      b.appendChild(aantal);
+      return b;
+    }
+    var reeksGevonden = false;
     CATS.forEach(function (cat) {
       if (cat.zoek && !state.q) return;
       if (cat.kop) {
+        if (boom) return;
         kop = document.createElement("h4");
         kop.textContent = cat.kop;
         if (cat.sub) {
@@ -2451,39 +2542,96 @@ function rtKwVoorKeuze(maten, k) {
         return;
       }
       var n = 0;
+      var hier = [];
       mijn.filter(cat.test).forEach(function (c) {
-        n += matenNu(c, multiAan, kwNu, qKw).length;
+        var m = matenNu(c, multiAan, kwNu, qKw, "").length;
+        n += m;
+        if (m) hier.push([c, m]);
       });
       if (!n && cat.id !== "alle") return;
       if (kop) {
-        catBox.appendChild(kop);
+        soortBox.appendChild(kop);
         kop = null;
       }
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "cat-btn";
+      var b = knop("cat-btn", cat.label, "", n);
       b.dataset.cat = cat.id;
-      var naam = document.createElement("span");
-      naam.textContent = cat.label;
-      var aantal = document.createElement("em");
-      aantal.textContent = n;
-      b.appendChild(naam);
-      b.appendChild(aantal);
-      catBox.appendChild(b);
+      soortBox.appendChild(b);
       if (cat.id === state.cat) gevonden = true;
+      // onder de soort: de reeksen van dit merk (niet als er maar één is: dan zegt de soort genoeg)
+      if (boom && cat.id !== "alle" && hier.length > 1)
+        hier.forEach(function (r) {
+          var rn = reeksNaam(r[0]);
+          var rb = knop("reeks-btn", rn.naam, rn.klein, r[1]);
+          rb.dataset.reeks = cards.indexOf(r[0]);
+          soortBox.appendChild(rb);
+          if (cards.indexOf(r[0]) === state.reeks) reeksGevonden = true;
+        });
     });
     if (!gevonden) state.cat = "alle";
-    catBox.querySelectorAll(".cat-btn").forEach(function (b) {
-      var on = b.dataset.cat === state.cat;
+    if (!reeksGevonden) state.reeks = null;
+    soortBox.querySelectorAll(".cat-btn").forEach(function (b) {
+      var on = state.reeks === null && b.dataset.cat === state.cat;
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    soortBox.querySelectorAll(".reeks-btn").forEach(function (b) {
+      var on = +b.dataset.reeks === state.reeks;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    // eerst het assortiment, dan de grootte van de kamer, dan het energielabel
+    if (boom) {
+      catBox.appendChild(soortBox);
+      catBox.appendChild(kamerBox);
+    } else {
+      catBox.appendChild(kamerBox);
+      catBox.appendChild(soortBox);
+    }
 
     // kaarten tonen of verbergen, lege groepen ook verbergen
     var test = zoekCat(state.cat).test;
+
+    // energielabel bij koelen en bij verwarmen: een vakje per label dat in deze keuze voorkomt
+    var metLabel = false;
+    [["k", 1, "Energielabel bij koelen", state.lk], ["v", 2, "Energielabel bij verwarmen", state.lv]].forEach(function (g) {
+      var tel = {};
+      cards.forEach(function (c) {
+        if (!(vanMerk(c) && past(c) && test(c) && pastReeks(c) && pastKw(c))) return;
+        matenNu(c, multiAan, kwNu, qKw, g[0]).forEach(function (n) {
+          var l = labelVan(c, n, multiAan, g[1]);
+          if (l) tel[l] = (tel[l] || 0) + 1;
+        });
+      });
+      var tonen = LABELS.filter(function (l) {
+        return tel[l] || g[3][l];
+      });
+      if (!tonen.length) return;
+      var box = document.createElement("div");
+      box.className = "cat-groep cat-groep-label";
+      var h = document.createElement("h4");
+      h.textContent = g[2];
+      if (!metLabel) {
+        var hu = document.createElement("small");
+        hu.textContent = "A+++ is het zuinigst";
+        h.appendChild(hu);
+      }
+      metLabel = true;
+      box.appendChild(h);
+      tonen.forEach(function (l) {
+        var b = knop("label-btn", l, "", tel[l] || 0);
+        b.dataset.lab = g[0] + "|" + l;
+        b.setAttribute("role", "checkbox");
+        b.setAttribute("aria-checked", g[3][l] ? "true" : "false");
+        b.setAttribute("aria-label", g[2] + " " + l + ", " + (tel[l] || 0) + (tel[l] === 1 ? " toestel" : " toestellen"));
+        b.classList.toggle("on", !!g[3][l]);
+        box.appendChild(b);
+      });
+      catBox.appendChild(box);
+    });
+
     var zichtbaar = 0;
     cards.forEach(function (c) {
-      c._maten = vanMerk(c) && past(c) && test(c) && pastKw(c) ? matenNu(c, multiAan, kwNu, qKw) : [];
+      c._maten = vanMerk(c) && past(c) && test(c) && pastReeks(c) && pastKw(c) ? matenNu(c, multiAan, kwNu, qKw, "") : [];
       c.hidden = !c._maten.length;
       zichtbaar += c._maten.length;
       // de maat die bij de filter Vermogen past, staat donker (zo opent ook de detailpagina)
@@ -2518,24 +2666,92 @@ function rtKwVoorKeuze(maten, k) {
     helps.forEach(function (h, i) {
       h.hidden = i !== helps.length - 1;
     });
+    // boven de lijst: hoeveel toestellen er staan, en wat er gekozen is (elk met een kruisje om het af te zetten)
+    var labelsAan = vinkjes(state.lk).length + vinkjes(state.lv).length;
+    stand.hidden = !!state.q;
+    if (!state.q) {
+      stand.innerHTML = "";
+      var woord = multiAan ? (zichtbaar === 1 ? " binnenunit" : " binnenunits") : zichtbaar === 1 ? " toestel" : " toestellen";
+      var telling = document.createElement("span");
+      telling.className = "stand-aantal";
+      var vet = document.createElement("b");
+      vet.textContent = zichtbaar + woord;
+      telling.appendChild(vet);
+      if (state.merk !== "alle" && RT_MERKEN[state.merk]) telling.appendChild(document.createTextNode(" van " + RT_MERKEN[state.merk]));
+      stand.appendChild(telling);
+      var chips = [];
+      if (state.reeks !== null) chips.push(["reeks", reeksNaam(cards[state.reeks]).naam]);
+      else if (state.cat !== "alle") chips.push(["cat", zoekCat(state.cat).label]);
+      if (kwNu) chips.push(["kw", "Kamer " + kwNu.sub]);
+      vinkjes(state.lk).forEach(function (l) {
+        chips.push(["k|" + l, "Koelen " + l]);
+      });
+      vinkjes(state.lv).forEach(function (l) {
+        chips.push(["v|" + l, "Verwarmen " + l]);
+      });
+      chips.forEach(function (ch) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "stand-chip";
+        b.dataset.weg = ch[0];
+        b.setAttribute("aria-label", ch[1] + ": keuze wissen");
+        b.appendChild(document.createTextNode(ch[1]));
+        var x = document.createElement("i");
+        x.setAttribute("aria-hidden", "true");
+        x.textContent = "\u00d7";
+        b.appendChild(x);
+        stand.appendChild(b);
+      });
+      if (chips.length > 1) {
+        var alles = document.createElement("button");
+        alles.type = "button";
+        alles.className = "stand-wis";
+        alles.dataset.weg = "alles";
+        alles.textContent = "Wis alle keuzes";
+        stand.appendChild(alles);
+      }
+    }
+    // op de gsm, onderaan het geopende paneel: de lijst tonen
+    var toon = document.createElement("button");
+    toon.type = "button";
+    toon.className = "btn cat-toon";
+    toon.textContent = zichtbaar ? "Toon " + zichtbaar + (zichtbaar === 1 ? " toestel" : " toestellen") : "Sluiten";
+    catBox.appendChild(toon);
+
     if (leeg) {
       leeg.hidden = zichtbaar > 0;
-      // niets gevonden door het vermogen (en niet door een zoekterm)
-      var doorKw = !!state.kw && !state.q;
-      leeg.querySelector("b").textContent = doorKw ? "Geen toestellen voor deze grootte." : "Geen toestellen gevonden.";
+      // niets gevonden door het vermogen of het energielabel (en niet door een zoekterm)
+      var doorKw = (!!state.kw || labelsAan > 0) && !state.q;
+      leeg.querySelector("b").textContent = doorKw ? (labelsAan ? "Geen toestellen voor deze keuze." : "Geen toestellen voor deze grootte.") : "Geen toestellen gevonden.";
       leeg.querySelector("p").textContent = doorKw
-        ? "Bij deze keuze is er geen toestel " + kwKeuze(state.kw).zin + ". Kies een andere grootte of een ander merk, of vraag het gewoon aan Rim."
+        ? labelsAan
+          ? "Met deze grootte en dit energielabel samen is er geen toestel. Zet een keuze af, of vraag het gewoon aan Rim."
+          : "Bij deze keuze is er geen toestel " + kwKeuze(state.kw).zin + ". Kies een andere grootte of een ander merk, of vraag het gewoon aan Rim."
         : "Probeer een andere zoekterm, of vraag het gewoon aan Rim.";
       // bij een zoekterm zonder resultaat (bv. "samsung"): Rim onderhoudt en herstelt ook andere merken
       var ook = leeg.querySelector(".zoek-leeg-ook");
       if (ook) ook.hidden = doorKw;
-      if (wis) wis.textContent = doorKw ? "Toon alle groottes" : "Toon alle toestellen";
+      if (wis) wis.textContent = doorKw ? (labelsAan ? "Wis deze keuzes" : "Toon alle groottes") : "Toon alle toestellen";
     }
 
-    // knop op de gsm toont de gekozen categorie en het vermogen
+    // knop op de gsm toont wat er gekozen is: de ene keuze zelf, of het aantal keuzes
+    // (ze staan elk apart boven de lijst)
     var fb = section.querySelector(".v4-filterbtn");
     if (fb && fb.lastChild) {
-      fb.lastChild.nodeValue = "Filter: " + zoekCat(state.cat).label + (state.kw ? " · " + kwKeuze(state.kw).sub : "");
+      var keuzes = (state.reeks !== null || state.cat !== "alle" ? 1 : 0) + (state.kw ? 1 : 0) + labelsAan;
+      fb.lastChild.nodeValue =
+        keuzes > 1
+          ? "Filter: " + keuzes + " keuzes"
+          : "Filter: " +
+            (state.reeks !== null
+              ? reeksNaam(cards[state.reeks]).naam
+              : state.cat !== "alle"
+                ? zoekCat(state.cat).label
+                : state.kw
+                  ? "kamer " + kwKeuze(state.kw).sub
+                  : labelsAan
+                    ? "energielabel " + vinkjes(state.lk).concat(vinkjes(state.lv))[0]
+                    : zoekCat(state.cat).label);
     }
   }
 
@@ -2546,7 +2762,10 @@ function rtKwVoorKeuze(maten, k) {
 
   // merk kiezen. houdCat: de gekozen categorie bewaren (bv. terug vanuit een toestel)
   window.rtKiesMerk = function (merk, houdCat) {
-    if (state.merk !== merk || !houdCat) state.cat = "alle";
+    if (state.merk !== merk || !houdCat) {
+      state.cat = "alle";
+      wisKeuzes();
+    }
     // een merk kiezen is een nieuwe keuze: een oude zoekterm filtert dan niet meer mee
     if (!houdCat && state.q) {
       state.q = "";
@@ -2570,19 +2789,61 @@ function rtKwVoorKeuze(maten, k) {
   });
 
   // categorie of vermogen kiezen (nog eens op het gekozen vermogen klikken zet het af)
-  catBox.addEventListener("click", function (e) {
-    var b = e.target.closest(".cat-btn, .kw-btn");
-    if (!b || b.disabled) return;
-    if (b.classList.contains("kw-btn")) state.kw = b.dataset.kw && b.dataset.kw !== state.kw ? b.dataset.kw : null;
-    else state.cat = b.dataset.cat;
-    render();
+  function sluitPaneel() {
     var side = lijst.querySelector(".toestellen-sidebar");
     var fb = section.querySelector(".v4-filterbtn");
     if (side && side.classList.contains("v4-open")) {
       side.classList.remove("v4-open");
       if (fb) fb.setAttribute("aria-expanded", "false");
     }
+  }
+  catBox.addEventListener("click", function (e) {
+    var b = e.target.closest(".cat-btn, .kw-btn, .reeks-btn, .label-btn, .cat-toon");
+    if (!b || b.disabled) return;
+    if (b.classList.contains("cat-toon")) {
+      sluitPaneel();
+      naarLijst();
+      return;
+    }
+    var terug = null; // de knop die na het hertekenen de focus terugkrijgt
+    if (b.classList.contains("kw-btn")) state.kw = b.dataset.kw && b.dataset.kw !== state.kw ? b.dataset.kw : null;
+    else if (b.classList.contains("reeks-btn")) {
+      // nog eens op de gekozen reeks tikken zet ze af
+      state.reeks = +b.dataset.reeks === state.reeks ? null : +b.dataset.reeks;
+      state.cat = "alle";
+    } else if (b.classList.contains("label-btn")) {
+      var lab = b.dataset.lab.split("|");
+      var doel = lab[0] === "k" ? state.lk : state.lv;
+      doel[lab[1]] = !doel[lab[1]];
+      terug = '.label-btn[data-lab="' + b.dataset.lab + '"]';
+    } else {
+      state.cat = b.dataset.cat;
+      state.reeks = null;
+    }
+    render();
+    // meerdere labels aanvinken moet na elkaar kunnen: dan blijft het paneel op de gsm open
+    if (terug) {
+      var nieuw = catBox.querySelector(terug);
+      if (nieuw) nieuw.focus({ preventScroll: true });
+      return;
+    }
+    sluitPaneel();
     if (lijst.getBoundingClientRect().top < 0) naarLijst();
+  });
+  // een keuze afzetten met het kruisje boven de lijst
+  stand.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-weg]");
+    if (!b) return;
+    var w = b.dataset.weg;
+    if (w === "alles") {
+      state.cat = "alle";
+      state.kw = null;
+      wisKeuzes();
+    } else if (w === "reeks") state.reeks = null;
+    else if (w === "cat") state.cat = "alle";
+    else if (w === "kw") state.kw = null;
+    else (w.charAt(0) === "k" ? state.lk : state.lv)[w.slice(2)] = false;
+    render();
   });
 
   // zoeken: zoekt altijd in alle merken. Wordt de zoekterm gewist, dan
@@ -2592,6 +2853,7 @@ function rtKwVoorKeuze(maten, k) {
     if (q && !state.q) {
       merkVoorZoeken = state.merk;
       state.cat = "alle";
+      wisKeuzes();
     }
     state.q = q;
     if (q) state.merk = "alle";
@@ -2623,9 +2885,11 @@ function rtKwVoorKeuze(maten, k) {
   var wis = lijst.querySelector(".zoek-wis");
   if (wis)
     wis.addEventListener("click", function () {
-      // enkel het vermogen gaf geen resultaat: alleen dat afzetten
-      if (state.kw && !state.q) {
+      // enkel het vermogen of het energielabel gaf geen resultaat: alleen dat afzetten
+      if ((state.kw || vinkjes(state.lk).length || vinkjes(state.lv).length) && !state.q) {
         state.kw = null;
+        state.lk = {};
+        state.lv = {};
         render();
         return;
       }
@@ -2667,6 +2931,7 @@ function rtKwVoorKeuze(maten, k) {
     // minder toestellen dan de suggesties beloofden
     state.kw = null;
     state.cat = "alle";
+    wisKeuzes();
     zoekNaar(q);
   };
 
