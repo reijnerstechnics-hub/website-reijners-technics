@@ -2281,8 +2281,9 @@ function rtKwVoorKeuze(maten, k) {
       img.loading = "lazy";
       f.appendChild(img);
     }
-    var badge = c.querySelector(".device-badge");
-    if (badge) f.appendChild(mk("span", badge.className.replace("device-badge", "kwt-label"), badge.textContent));
+    // Geen label meer op de foto ("Binnen- + buitenunit", "Binnenunit", "Buitenunit", "Zonder buitenunit"):
+    // Rim, 14-12-2026: "haal bij de single splits boven de toestellen binnen plus buiten unit weg enz, ook voor
+    // de multi's, bij alle toestellen". De balk bovenaan en de titels van de blokken zeggen het al. Niet terugzetten.
     a.appendChild(f);
     var tekst = mk("span", "kwt-tekst");
     var soortTekst = c.querySelector(".device-brand");
