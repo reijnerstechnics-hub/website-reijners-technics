@@ -2238,20 +2238,27 @@ function rtKwVoorKeuze(maten, k) {
     a.appendChild(f);
     var tekst = mk("span", "kwt-tekst");
     var soortTekst = c.querySelector(".device-brand");
-    if (soortTekst) tekst.appendChild(mk("span", "kwt-soort", (state.merk === "alle" ? (RT_MERKEN[c.dataset.brand] || "") + " \u00b7 " : "") + soortTekst.textContent.replace(/^Airco \u00b7 /, "")));
     var h3 = c.querySelector("h3").cloneNode(true);
     var sub = h3.querySelector(".device-sub");
     if (sub) h3.removeChild(sub);
-    // GEWONE TAAL (Rim, 10-12-2026): op de tegel staat de grootte van de kamer voorop; het vermogen (kW) en de
-    // typenaam staan er klein onder. Zonder kamergrootte (monoblock, mobiel) blijft het vermogen in de naam.
     var zonderBuiten = c.dataset.type === "monoblock" || c.dataset.type === "mobiel";
     var metKamer = n !== null && !zonderBuiten;
-    var naam = mk("span", "kwt-naam", h3.textContent.trim() + (n !== null && !metKamer ? " " : ""));
-    if (n !== null && !metKamer) naam.appendChild(mk("b", null, rtKwTekst(n) + "\u00a0kW"));
-    tekst.appendChild(naam);
     // de typenaam en het energielabel van dit vermogen, uit de gegevens van de leverancier (js/toestel-typen.js)
     var gegevens = n !== null && window.RT_TYPEN && RT_TYPEN[c.dataset.slug];
     var rij = gegevens && (gegevens[multiAan ? "m" : "s"] || gegevens.s || gegevens.m || {})[rtKwTekst(n)];
+    // OPBOUW VAN DE TEGEL (Rim, 14-12-2026, met een foto van de lijst bij de groothandel: "zet de gegevens van
+    // de toestellen zelfde als deze foto"): eerst klein de typenaam, dan vet de volledige naam: merk, model en
+    // vermogen ("LG DualCool 2,5 kW"). Waar ginds de prijs staat, staat hier de grootte van de kamer (geen prijzen
+    // op de site). Zonder typenaam staat bovenaan de reeks of de soort; bij "Meerdere kamers" staan alle soorten
+    // door elkaar in één blok, daar staat de soort er altijd voor.
+    var soort = soortTekst ? soortTekst.textContent.replace(/^Airco \u00b7 /, "") : "";
+    var code = rij && rij[0] ? rij[0] : sub && sub.textContent.trim() && !/\d\s*kW/i.test(sub.textContent) ? sub.textContent.trim() : "";
+    if (multiAan && soort) tekst.appendChild(mk("span", "kwt-soort", soort));
+    if (code) tekst.appendChild(mk("span", "kwt-art", code));
+    else if (soort && !multiAan) tekst.appendChild(mk("span", "kwt-soort", soort));
+    var naam = mk("span", "kwt-naam", (RT_MERKEN[c.dataset.brand] ? RT_MERKEN[c.dataset.brand] + " " : "") + h3.textContent.trim() + (n !== null ? " " : ""));
+    if (n !== null) naam.appendChild(mk("b", null, rtKwTekst(n) + "\u00a0kW"));
+    tekst.appendChild(naam);
     var kw = rtKw(c);
     if (multiAan && c.dataset.kwMulti) kw = rtKw({ dataset: { kw: c.dataset.kwMulti } });
     var ruimte = c._zaak ? "Ruimte" : "Kamer";
@@ -2259,12 +2266,6 @@ function rtKwVoorKeuze(maten, k) {
       // zelfde vuistregel als op de detailpagina: ongeveer 1 kW per 10 m² (90 tot 120 W per m²)
       tekst.appendChild(mk("span", "kwt-kamer kwt-kamer-maat", ruimte + (kw && n === kw.min ? " " : " van ") + rtM2(n, kw && n === kw.min)));
     else if (n === null && c.dataset.kwTekst) tekst.appendChild(mk("span", "kwt-kamer", "Vermogen " + c.dataset.kwTekst));
-    // klein en grijs: het vermogen en de typenaam (of de reeks, als er geen typenaam is)
-    var klein = [];
-    if (metKamer) klein.push(rtKwTekst(n) + "\u00a0kW");
-    if (rij && rij[0]) klein.push(rij[0]);
-    else if (sub && sub.textContent.trim() && !/\d\s*kW/i.test(sub.textContent)) klein.push(sub.textContent.trim());
-    if (klein.length) tekst.appendChild(mk("span", "kwt-type", klein.join(" \u00b7 ")));
     var weetjes = [];
     if (rij && rij[1]) weetjes.push("Energielabel " + rij[1]);
     if (n !== null && !multiAan) {
