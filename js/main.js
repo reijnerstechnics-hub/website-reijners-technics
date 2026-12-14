@@ -244,11 +244,12 @@ function rtOntbreektZin(leeg, totaal) {
     el.setAttribute("href", mailAlgemeen);
   });
   window.rtMailToestel = function (model) {
+    model = rtNaam(model);
     return mailHref("Vraag over de " + model, "Hallo Rim,\n\nik heb een vraag over de " + model + ".\n\n");
   };
   // Op een toestelpagina staat het toestel al in het bericht (zie window.rtWhatsAppToestel).
   window.rtWhatsAppToestel = function (model) {
-    return "https://wa.me/" + waNumber + "?text=" + encodeURIComponent("Hallo Rim, ik heb een vraag over de " + model + ".");
+    return "https://wa.me/" + waNumber + "?text=" + encodeURIComponent("Hallo Rim, ik heb een vraag over de " + rtNaam(model) + ".");
   };
   document.addEventListener(
     "click",
@@ -833,7 +834,7 @@ window.rtGoToOffer = function (d, model) {
   var mEl = document.getElementById("calc-model");
   if (mEl) {
     mEl.hidden = !model;
-    mEl.textContent = model ? "Gekozen toestel: " + model : "";
+    mEl.textContent = model ? "Gekozen toestel: " + rtNaam(model) : "";
   }
   if (!document.getElementById("calc-form")) {
     location.href =
@@ -1667,21 +1668,36 @@ function rtKwTekst(n) {
 // Gewone taal (Rim, 10-12-2026): "multi-split" niet als los label op de site. De kaarten houden het woord
 // in hun ondertitel (de code herkent er de binnen- en buitenunits aan); bij het tonen wordt het vervangen.
 function rtGewoon(s) {
-  return String(s || "")
-    .replace(/multi-split (binnen|buiten)unit/gi, "$1unit voor meerdere kamers")
+  s = String(s || "");
+  if (s.trim() === "Multi-split") return "Meerdere kamers"; // regelnaam in de gegevens, label onder een foto
+  return s
+    .replace(/(m)ulti-split (b)(innen|uiten)unit/gi, function (m, hoofd, b, rest) {
+      return (hoofd === "M" ? "B" : "b") + rest + "unit voor meerdere kamers";
+    })
     .replace(/voor multi-split\b/gi, "voor meerdere kamers")
     .replace(/\bsingle-split met\b/gi, "als set met");
 }
+// De naam van een toestel zoals de klant hem leest (venster met de woonkamer, "Gekozen toestel", zoeksuggesties,
+// het bericht via WhatsApp of e-mail): zonder de vakwoorden. De naam in data-model zelf blijft (adressen).
+function rtNaam(s) {
+  return rtGewoon(s).replace(/\s+monoblock\b/gi, "");
+}
+window.rtNaam = rtNaam;
 // waarden uit de technische fiches: één schrijfwijze voor wifi
 function rtWaarde(s) {
-  return String(s || "").replace(/Wi-?Fi/gi, function (m, i) {
-    return i === 0 ? "Wifi" : "wifi";
-  });
+  return String(s || "")
+    .replace(/\bin multisplittoepassing\b/gi, "bij meerdere kamers")
+    .replace(/Wi-?Fi/gi, function (m, i) {
+      return i === 0 ? "Wifi" : "wifi";
+    });
 }
 // Regelnamen uit de technische fiches netjes schrijven (controle 14-12-2026): "Jrlks verbruik", "dBa BIN.", WiFi/Wifi/Wi-Fi ...
 function rtRegelNaam(s) {
   return String(s || "")
     .replace(/\bJrlks\b/g, "Jaarlijks")
+    .replace(/^Single-split setcombinatie$/i, "Buitenunit bij de set")
+    .replace(/\bmultisplitvermogen\b/gi, "vermogen bij meerdere kamers")
+    .replace(/\s+multisplit$/i, " bij meerdere kamers")
     .replace(/\s*\(dBA\)/g, " dB(A)")
     .replace(/\bdBa\b/g, "dB(A)")
     .replace(/\bBIN\.|\bBINNENUNIT\b|\bBINNEN\b/g, "binnenunit")
@@ -2338,8 +2354,16 @@ function rtKwVoorKeuze(maten, k) {
     });
     // de hulpkaart "Twijfelt u tussen modellen?" hoort achteraan: na "Meerdere kamers" of een zoekopdracht
     // staan de kaarten opnieuw in het blok en zou ze anders vooraan komen (controle 14-12-2026)
-    section.querySelectorAll(".devices > .v4-help").forEach(function (h) {
-      if (h.parentNode.lastElementChild !== h) h.parentNode.appendChild(h);
+    // Een merk kan meer dan één rooster hebben (bv. een eigen rooster voor de zakelijke toestellen): de kaart
+    // gaat naar het laatste rooster waar nu tegels in staan, anders bleef ze in een leeg, verborgen rooster.
+    section.querySelectorAll(".brand-block").forEach(function (blk) {
+      var h = blk.querySelector(".v4-help");
+      if (!h) return;
+      var doel = h.parentNode;
+      blk.querySelectorAll(".devices").forEach(function (g) {
+        if (g.querySelector(".kw-tegel")) doel = g;
+      });
+      if (doel.lastElementChild !== h) doel.appendChild(h);
     });
     // helemaal bij het laden bestaan de adressen van de toestelpagina's nog niet: zo meteen opnieuw
     if (zonderAdres && !tegelsOpnieuw) {
@@ -3333,7 +3357,7 @@ function rtKwVoorKeuze(maten, k) {
       zimg.style.width = zimg.style.height = "";
       zimg.src = lijst[i].src;
       zimg.alt = lijst[i].alt || "";
-      box.querySelector(".td-zoom-cap").textContent = lijst[i].label || "";
+      box.querySelector(".td-zoom-cap").textContent = rtGewoon(lijst[i].label || "");
       box.querySelector(".td-zoom-count").textContent = lijst.length > 1 ? i + 1 + " / " + lijst.length : "";
       box.classList.toggle("een", lijst.length < 2);
       // uitleg en link onderaan (enkel als de foto er een heeft, bv. op Realisaties)
@@ -3546,7 +3570,7 @@ function rtKwVoorKeuze(maten, k) {
         ti.alt = f.alt || naamVol;
         ti.loading = "lazy";
         b.appendChild(ti);
-        b.appendChild(el("span", null, f.label || "Foto " + (k + 1)));
+        b.appendChild(el("span", null, rtGewoon(f.label) || "Foto " + (k + 1)));
         b.addEventListener("click", function () {
           kies(k);
         });
@@ -3936,7 +3960,12 @@ function rtKwVoorKeuze(maten, k) {
       var s = row.querySelectorAll("span");
       if (s.length < 2) return;
       var dt = el("dt");
-      dt.appendChild(s[0].cloneNode(true));
+      var kop = s[0].cloneNode(true);
+      if (kop.textContent.trim() === "Multi-split") {
+        kop.textContent = "Meerdere kamers";
+        if (kop.getAttribute("aria-label")) kop.setAttribute("aria-label", "Meerdere kamers: " + kop.getAttribute("data-tip"));
+      }
+      dt.appendChild(kop);
       dl.appendChild(dt);
       dl.appendChild(el("dd", null, rtGewoon(s[s.length - 1].textContent).replace(/(\d) (?=kW|m²|dB)/g, "$1\u00a0")));
     });
@@ -4367,7 +4396,7 @@ function rtKwVoorKeuze(maten, k) {
         a.appendChild(img);
       }
       var tx = el("span", "hz-tx");
-      tx.appendChild(el("b", null, rtGewoon(naam(card))));
+      tx.appendChild(el("b", null, rtNaam(naam(card))));
       tx.appendChild(el("small", null, uitleg(card)));
       a.appendChild(tx);
       box.appendChild(a);
@@ -4737,7 +4766,7 @@ function rtKwVoorKeuze(maten, k) {
   // ---------- toestellen: hulpkaart, uitleg bij termen, filterknop op de gsm ----------
   document.querySelectorAll(".brand-block").forEach(function (blk) {
     var grid = blk.querySelector(".devices");
-    if (!grid || grid.querySelectorAll(".device-card").length < 3) return;
+    if (!grid || !grid.querySelector(".device-card")) return; // ook in een klein blok (zakelijk, zonder buitenunit): controle 14-12-2026
     var help = document.createElement("div");
     help.className = "v4-help";
     help.innerHTML =

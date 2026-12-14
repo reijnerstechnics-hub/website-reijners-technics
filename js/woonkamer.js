@@ -253,7 +253,7 @@
     plek = null;
     sleep = null;
     o.kleurGekozen = false;
-    box.querySelector(".zb-titel").textContent = "De " + o.model + " in een woonkamer";
+    box.querySelector(".zb-titel").textContent = "De " + (window.rtNaam ? window.rtNaam(o.model) : o.model) + " in een woonkamer";
     // de gekozen kleur (of de eerste, de standaard) bepaalt welke foto gezocht wordt
     if (o.kleuren && o.kleuren.length) {
       var idx = 0;

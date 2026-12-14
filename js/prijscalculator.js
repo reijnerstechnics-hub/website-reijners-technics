@@ -491,7 +491,17 @@
       state.gekozen = t.getAttribute("data-kies");
       state.doorKlant = true;
       save();
+      // wat de klant al invulde (naam, telefoon, gemeente) blijft staan als hij een ander toestel kiest
+      var ingevuld = {};
+      ["pc-naam", "pc-tel", "pc-gem"].forEach(function (id) {
+        var veld = document.getElementById(id);
+        if (veld) ingevuld[id] = veld.value;
+      });
       render();
+      Object.keys(ingevuld).forEach(function (id) {
+        var veld = document.getElementById(id);
+        if (veld) veld.value = ingevuld[id];
+      });
       var lead = root.querySelector(".pc-vs-lead");
       if (lead && lead.getBoundingClientRect().top > window.innerHeight - 120)
         window.scrollTo({ top: window.scrollY + lead.getBoundingClientRect().top - 160, behavior: "smooth" });
