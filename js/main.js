@@ -2307,7 +2307,28 @@ function rtKwVoorKeuze(maten, k) {
     if (multiAan && soort) tekst.appendChild(mk("span", "kwt-soort", soort));
     if (code) tekst.appendChild(mk("span", "kwt-art", code));
     else if (soort && !multiAan) tekst.appendChild(mk("span", "kwt-soort", soort));
-    var naam = mk("span", "kwt-naam", (RT_MERKEN[c.dataset.brand] ? RT_MERKEN[c.dataset.brand] + " " : "") + h3.textContent.trim() + (n !== null ? " " : ""));
+    // Rim, 14-12-2026 (vraag 167: "laat beide zien"): de typenaam staat klein bovenaan én in de vette naam
+    // ("LG DualCool WZ09 2,5 kW"). In de vette naam enkel de binnenunit (bij een set het deel vóór de "+", bij
+    // twee kleuren de eerste); begint de typenaam met een woord dat al in de naam staat (MSZ-AY en MSZ-AY25VGK),
+    // dan staat dat woord er maar één keer.
+    var model = h3.textContent.trim();
+    // "A + B" is binnen- en buitenunit, "A+10E2AVG-E" ook (Toshiba); "POLAR+25.MB" is één typenaam
+    var typeKort = rij && rij[0] ? rij[0].split(/\s+\+\s+|\+(?=\d+[A-Z])|\s+of\s+/)[0].trim() : "";
+    if (typeKort) {
+      var tk = typeKort.toLowerCase();
+      model = model
+        .split(/\s+/)
+        .filter(function (woord) {
+          // enkel een modelcode valt weg (MSZ-AY bij MSZ-AY25VGK, FTXF-F bij FTXF20F), nooit een gewoon woord (Polar)
+          if (!/[-\d]/.test(woord)) return true;
+          var w2 = woord.toLowerCase();
+          var stam = /^[a-z]{3,}-[a-z]$/.test(w2) ? w2.split("-")[0] : w2;
+          return !(w2.length > 2 && (tk.indexOf(w2) === 0 || tk.indexOf(stam) === 0));
+        })
+        .join(" ");
+      if (model.toLowerCase().indexOf(typeKort.toLowerCase()) === -1) model = (model ? model + " " : "") + typeKort;
+    }
+    var naam = mk("span", "kwt-naam", (RT_MERKEN[c.dataset.brand] ? RT_MERKEN[c.dataset.brand] + " " : "") + model + (n !== null ? " " : ""));
     if (n !== null) naam.appendChild(mk("b", null, rtKwTekst(n) + "\u00a0kW"));
     tekst.appendChild(naam);
     var kw = rtKw(c);
