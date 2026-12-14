@@ -14,11 +14,13 @@ var RT_PRIJZEN = {
   maxPerBuitenunit: 5,
   multiMaxAansluiting: 1.3,
   // De drie plaatsen in de keuzehulp, van links naar rechts: de voordeligste eerst (Rim, 14-12-2026).
+  // Rim (vraag 171): op de site staat er GEEN naam boven de toestellen. De titel hieronder gaat enkel mee
+  // in de aanvraag naar Rim, zodat hij ziet welke van de drie de klant koos.
   // De sleutels (voordelig, kwaliteit, premium) zijn enkel nog namen voor plaats 1, 2 en 3.
   niveaus: {
-    voordelig: { titel: "Voordeligste", uitleg: "De voordeligste van deze drie" },
-    kwaliteit: { titel: "Tussenin", uitleg: "Qua prijs tussen de twee andere" },
-    premium: { titel: "Duurste van de drie", uitleg: "De duurste van deze drie" },
+    voordelig: { titel: "De voordeligste van de drie", uitleg: "De voordeligste van deze drie" },
+    kwaliteit: { titel: "De middelste van de drie", uitleg: "Qua prijs tussen de twee andere" },
+    premium: { titel: "De duurste van de drie", uitleg: "De duurste van deze drie" },
   },
   wensen: [
     // Rim (14-12-2026): bij elke wens enkel toestellen die bij die wens passen, de voordeligste eerst.

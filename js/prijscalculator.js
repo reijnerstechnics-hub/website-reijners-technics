@@ -385,8 +385,7 @@
       var kMin = Math.min.apply(null, kws),
         kMax = Math.max.apply(null, kws);
       h += '<div class="pc-vs' + (on ? " on" : "") + " pc-vs-" + nv + '">';
-      h += '<div class="pc-vs-head"><span class="pc-vs-niveau">' + esc(niveau.titel) + "</span>";
-      h += "</div>";
+      // Rim (14-12-2026, vraag 171): geen naam boven de toestellen; de zin erboven zegt dat de voordeligste eerst staat.
       if (m.img) h += '<div class="pc-vs-ph"><img src="' + esc(m.img) + '" alt="' + esc(m.cfg.model) + '" loading="lazy"></div>';
       h += '<div class="pc-vs-merk">' + esc(m.cfg.merk) + "</div>";
       h += '<h3 class="pc-vs-naam">' + esc(m.cfg.naam) + "</h3>";

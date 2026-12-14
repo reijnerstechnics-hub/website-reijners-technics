@@ -13353,3 +13353,8 @@ a.ms-maat:hover {
   color: var(--gold-text);
   overflow-wrap: anywhere;
 }
+
+/* KEUZEHULP zonder namen boven de toestellen (Rim, 14-12-2026, vraag 171): de drie kaarten zien er gelijk uit */
+.pc-vs-premium {
+  background: var(--surface);
+}

@@ -136,7 +136,7 @@ Rim: "neem alle specificaties van alle toestellen over zoals ze staan bij Nova A
 
 **Sinds 6-11-2026 staan er geen prijzen voor toestellen of plaatsingen op de site** (Rim: "de prijs wordt besproken na het plaatsbezoek"; later komt er misschien een eigen groothandel met een prijslijst voor bedrijven). Zet nergens opnieuw een bedrag. Enkel onderhoud (€ 100 tot € 150 excl. btw) staat er nog (Rims keuze, vraag 100).
 
-Bovenaan de pagina *Toestellen* (`#prijs`) beantwoordt de klant drie vragen: hoeveel kamers, hoe groot elke kamer is en wat hij het belangrijkst vindt. Daarna krijgt hij drie toestellen naast elkaar die bij zijn wens passen, **de voordeligste eerst** ("Voordeligste", "Tussenin", "Duurste van de drie"), elk met merk, model, foto, opstelling en vermogen, zonder bedrag. De klant kiest een voorstel en laat zijn naam, telefoonnummer en gemeente achter.
+Bovenaan de pagina *Toestellen* (`#prijs`) beantwoordt de klant drie vragen: hoeveel kamers, hoe groot elke kamer is en wat hij het belangrijkst vindt. Daarna krijgt hij drie toestellen naast elkaar die bij zijn wens passen, **de voordeligste eerst** (zonder naam erboven: Rims keuze, vraag 171), elk met merk, model, foto, opstelling en vermogen, zonder bedrag. De klant kiest een voorstel en laat zijn naam, telefoonnummer en gemeente achter.
 
 **Welke toestellen bij welke wens (Rim, 14-12-2026: "bij iedere optie de juiste toestellen ... niet bij mooi design een Nuova"):**
 
@@ -150,7 +150,7 @@ De volgorde (wie eerst staat) hangt af van het aantal kamers en hun grootte, omd
 `js/prijzen.js` (de naam is gebleven) bevat geen bedragen meer:
 
 - `wensen`: de knoppen bij "Wat vindt u het belangrijkst?" en per wens `kandidaten` (de toestellen die bij die wens horen), `volgorde` (per combinatie van kamers welke drie de keuzehulp toont en in welke volgorde; de sleutel is de groottes van klein naar groot, bv. `"m-m-l"`, en `""` geldt voor alle andere) en `voorstel` (welk van de drie vooraf gekozen staat);
-- `niveaus`: de namen van de drie plaatsen (Voordeligste, Tussenin, Duurste van de drie);
+- `niveaus`: de drie plaatsen; de titel staat niet op de site en gaat enkel mee in de aanvraag naar Rim;
 - `toestellen`: per model de bestaande maten (`maten`: per vermogen `[set, losse binnenunit]`, 1 = bestaat, null = niet);
 - `multi`: de multi-split buitenunits (poorten en vermogen). Per voorstel kiest de keuzehulp zelf de opstelling (meerdere kamers op één buitenunit als het toestel dat kan, de kleinste buitenunit die past).
 
