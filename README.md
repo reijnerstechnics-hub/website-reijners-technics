@@ -136,11 +136,21 @@ Rim: "neem alle specificaties van alle toestellen over zoals ze staan bij Nova A
 
 **Sinds 6-11-2026 staan er geen prijzen voor toestellen of plaatsingen op de site** (Rim: "de prijs wordt besproken na het plaatsbezoek"; later komt er misschien een eigen groothandel met een prijslijst voor bedrijven). Zet nergens opnieuw een bedrag. Enkel onderhoud (€ 100 tot € 150 excl. btw) staat er nog (Rims keuze, vraag 100).
 
-Bovenaan de pagina *Toestellen* (`#prijs`) beantwoordt de klant drie vragen: hoeveel kamers, hoe groot elke kamer is en wat hij het belangrijkst vindt. Daarna krijgt hij drie voorstellen naast elkaar: **Voordelig**, **Beste prijs-kwaliteit** en **Premium**, elk met merk, model, foto, opstelling en vermogen, zonder bedrag. Het voorstel dat bij zijn wens past, krijgt het label "Past bij uw wens". De klant kiest een voorstel en laat zijn naam, telefoonnummer en gemeente achter.
+Bovenaan de pagina *Toestellen* (`#prijs`) beantwoordt de klant drie vragen: hoeveel kamers, hoe groot elke kamer is en wat hij het belangrijkst vindt. Daarna krijgt hij drie toestellen naast elkaar die bij zijn wens passen, **de voordeligste eerst** ("Voordeligste", "Tussenin", "Duurste van de drie"), elk met merk, model, foto, opstelling en vermogen, zonder bedrag. De klant kiest een voorstel en laat zijn naam, telefoonnummer en gemeente achter.
+
+**Welke toestellen bij welke wens (Rim, 14-12-2026: "bij iedere optie de juiste toestellen ... niet bij mooi design een Nuova"):**
+
+- *Zo voordelig mogelijk*: de drie voordeligste instapmodellen voor de kamers van de klant, hoogstens één per merk (kandidaten: Nuova Infinity, Premium en Stellar, LG DualCool WZ en EZ, Mitsubishi Electric MSZ-HR, MHI ZSP, Toshiba Yukai, Daikin Sensira en FTXF);
+- *Beste prijs-kwaliteit*: LG Standard Plus, Mitsubishi Electric MSZ-AY, Daikin Perfera (Rims indeling van 29-10-2026);
+- *Extra stil en zuinig*: enkel Mitsubishi Electric en Daikin: MSZ-AY, Perfera, MSZ-LN Diamond;
+- *Mooi design*: enkel designmodellen van LG, Mitsubishi Electric en Daikin: LG Artcool Mirror, MSZ-EF, Daikin Stylish. Nooit een instapmodel en nooit Nuova.
+
+De volgorde (wie eerst staat) hangt af van het aantal kamers en hun grootte, omdat bij meerdere kamers ook de buitenunit meetelt. Ze is voor alle 209 combinaties (1 tot 6 kamers, vier groottes) uitgerekend met de prijslijst van de groothandel; **op de site staat enkel de volgorde, nooit een bedrag**. Het script en de lijst staan buiten de site en buiten git in `voorbeeld/keuzehulp-2026-12-14/` (`maak-keuze.py --schrijf` vervangt het blok `wensen` in `js/prijzen.js`; bovenaan dat script staat per wens welke toestellen meedoen). Daikin staat niet in die prijslijst: de plaats van Daikin is geschat uit de winkel voor particulieren van dezelfde groothandel. Let op: `kaarten.py` (zie "Gegevens van de leverancier") schrijft `js/prijzen.js` opnieuw vanuit een oude versie; neem dat bestand daar nooit van over zonder daarna `maak-keuze.py --schrijf` te draaien.
 
 `js/prijzen.js` (de naam is gebleven) bevat geen bedragen meer:
 
-- `wensen`: de knoppen bij "Wat vindt u het belangrijkst?" en per wens de drie toestellen (voordelig, kwaliteit, premium);
+- `wensen`: de knoppen bij "Wat vindt u het belangrijkst?" en per wens `kandidaten` (de toestellen die bij die wens horen), `volgorde` (per combinatie van kamers welke drie de keuzehulp toont en in welke volgorde; de sleutel is de groottes van klein naar groot, bv. `"m-m-l"`, en `""` geldt voor alle andere) en `voorstel` (welk van de drie vooraf gekozen staat);
+- `niveaus`: de namen van de drie plaatsen (Voordeligste, Tussenin, Duurste van de drie);
 - `toestellen`: per model de bestaande maten (`maten`: per vermogen `[set, losse binnenunit]`, 1 = bestaat, null = niet);
 - `multi`: de multi-split buitenunits (poorten en vermogen). Per voorstel kiest de keuzehulp zelf de opstelling (meerdere kamers op één buitenunit als het toestel dat kan, de kleinste buitenunit die past).
 

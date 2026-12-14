@@ -3,10 +3,11 @@
 // ---------------------------------------------------------------------
 // Drie korte vragen, één per scherm: hoeveel kamers, hoe groot is elke
 // kamer, en wat vindt de klant het belangrijkst. Daarna ziet hij drie
-// voorstellen (voordelig, beste prijs-kwaliteit en premium), ZONDER bedrag:
+// toestellen die bij die wens passen, de voordeligste eerst, ZONDER bedrag:
 // sinds 6-11-2026 staan er geen prijzen meer op de site (Rims keuze, vraag 99);
-// de prijs bespreekt Rim na het gratis plaatsbezoek. Welke toestellen dat zijn,
-// staat in js/prijzen.js (zie "wensen").
+// de prijs bespreekt Rim na het gratis plaatsbezoek. Welke toestellen dat zijn
+// en in welke volgorde (per combinatie van kamers), staat in js/prijzen.js
+// (zie "wensen": kandidaten en volgorde; Rim, 14-12-2026).
 //
 // Per voorstel zoekt de keuzehulp zelf de eenvoudigste opstelling:
 // meerdere kamers op één multi-split buitenunit als het toestel dat kan,
@@ -22,7 +23,7 @@
 
   var P = RT_PRIJZEN;
   var KW_PER_M2 = 0.1; // vuistregel: ongeveer 1 kW per 10 m² (zoals in de FAQ en op de toestelpagina)
-  var STORE_KEY = "rt-prijsadvies-v2";
+  var STORE_KEY = "rt-prijsadvies-v3";
   var NIVEAUS = ["voordelig", "kwaliteit", "premium"];
 
   var SIZES = [
@@ -337,12 +338,28 @@
   function renderVoorstellen() {
     var w = wens();
     results = {};
-    NIVEAUS.forEach(function (nv) {
-      var m = modelByName(w.voorstellen[nv]);
+    // Rim (14-12-2026): drie toestellen die bij de wens passen, de voordeligste eerst. Welke drie en in welke
+    // volgorde hangt af van de kamers: de tabel "volgorde" in js/prijzen.js, met als sleutel de groottes van
+    // klein naar groot ("m-m-l"); "" geldt voor alle andere combinaties.
+    var sleutel = state.sizes
+      .map(function (v) {
+        for (var i = 0; i < SIZES.length; i++) if (SIZES[i].v === v) return i;
+        return 1;
+      })
+      .sort(function (a, b) {
+        return a - b;
+      })
+      .map(function (i) {
+        return SIZES[i].v;
+      })
+      .join("-");
+    var rij = String(w.volgorde[sleutel] || w.volgorde[""] || "").split(",");
+    NIVEAUS.forEach(function (nv, i) {
+      var m = rij[i] != null && rij[i] !== "" ? modelByName(w.kandidaten[+rij[i]]) : null;
       if (m) results[nv] = calculate(m);
     });
-    // Rims indeling (29-10-2026): elk niveau heeft vaste toestellen (zie js/prijzen.js), dus geen automatische wissel.
-    if (!results[state.gekozen]) state.gekozen = results[w.markeer] ? w.markeer : NIVEAUS[0];
+    var voorkeur = NIVEAUS[w.voorstel || 0];
+    if (!results[state.gekozen]) state.gekozen = results[voorkeur] ? voorkeur : NIVEAUS[0];
 
     var list = roomList();
     var h = '<div class="pc-top pc-top-done"><span class="pc-prog-lbl">Uw drie voorstellen</span>';
@@ -350,7 +367,9 @@
     h +=
       '<p class="pc-vs-intro">Voor ' +
       (list.length === 1 ? "1 kamer (" + esc(list[0].sizeLbl) + ")" : list.length + " kamers") +
-      ". Kies het toestel dat u aanspreekt; Rim bespreekt het graag met u en geeft u de prijs na het gratis plaatsbezoek.</p>";
+      ". Drie toestellen voor \u201c" +
+      esc(w.vraag.charAt(0).toLowerCase() + w.vraag.slice(1)) +
+      "\u201d, de voordeligste eerst. Kies het toestel dat u aanspreekt; Rim bespreekt het graag met u en geeft u de prijs na het gratis plaatsbezoek.</p>";
 
     h += '<div class="pc-vs-grid">';
     NIVEAUS.forEach(function (nv) {
@@ -367,7 +386,6 @@
         kMax = Math.max.apply(null, kws);
       h += '<div class="pc-vs' + (on ? " on" : "") + " pc-vs-" + nv + '">';
       h += '<div class="pc-vs-head"><span class="pc-vs-niveau">' + esc(niveau.titel) + "</span>";
-      if (nv === w.markeer) h += '<span class="pc-badge">Past bij uw wens</span>';
       h += "</div>";
       if (m.img) h += '<div class="pc-vs-ph"><img src="' + esc(m.img) + '" alt="' + esc(m.cfg.model) + '" loading="lazy"></div>';
       h += '<div class="pc-vs-merk">' + esc(m.cfg.merk) + "</div>";
@@ -412,8 +430,6 @@
       h +=
         "<div><b>" +
         (state.doorKlant ? "Uw keuze: " : "Ons voorstel: ") +
-        esc(P.niveaus[state.gekozen].titel) +
-        " &middot; " +
         esc(gk.model.cfg.merk + " " + gk.model.cfg.naam) +
         '</b><span class="pc-muted">Rim belt u op werkdagen binnen 24\u00a0uur terug en komt gratis langs. Daarna krijgt u een vaste offerte.</span></div>' +
         '<div class="pc-vs-form">' +
@@ -450,9 +466,14 @@
     if (t.hasAttribute("data-n")) {
       state.n = +t.getAttribute("data-n");
       setRooms(state.n);
+      // andere kamers kunnen andere toestellen geven: een oude keuze vervalt
+      state.gekozen = null;
+      state.doorKlant = false;
       auto = true;
     } else if (t.hasAttribute("data-size")) {
       state.sizes[+t.closest("[data-i]").getAttribute("data-i")] = t.getAttribute("data-size");
+      state.gekozen = null;
+      state.doorKlant = false;
       auto = canNext("grootte");
     } else if (t.hasAttribute("data-wens")) {
       state.wens = t.getAttribute("data-wens");

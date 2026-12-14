@@ -2,8 +2,8 @@
 // TOESTELLEN VOOR DE KEUZEHULP (bovenaan de pagina Toestellen, #prijs)
 // ---------------------------------------------------------------------
 // Sinds 6-11-2026 staan er GEEN prijzen meer op de site (Rim: "de prijs wordt besproken
-// na het plaatsbezoek"). Dit bestand bevat enkel welke toestellen de keuzehulp voorstelt
-// en welke maten er bestaan:
+// na het plaatsbezoek"). Dit bestand bevat enkel welke toestellen de keuzehulp voorstelt,
+// in welke volgorde (de voordeligste eerst, zonder bedrag) en welke maten er bestaan:
 //   maten: per vermogen [ bestaat als set binnen+buiten , bestaat als losse binnenunit voor multi-split ]
 //   (1 = bestaat, null = bestaat niet).
 // Zet hier nooit opnieuw bedragen in: dit bestand is publiek.
@@ -13,28 +13,49 @@ var RT_PRIJZEN = {
   // Op één buitenunit mogen maximaal zoveel binnenunits; een buitenunit draagt tot dit veelvoud van zijn vermogen.
   maxPerBuitenunit: 5,
   multiMaxAansluiting: 1.3,
+  // De drie plaatsen in de keuzehulp, van links naar rechts: de voordeligste eerst (Rim, 14-12-2026).
+  // De sleutels (voordelig, kwaliteit, premium) zijn enkel nog namen voor plaats 1, 2 en 3.
   niveaus: {
-    voordelig: { titel: "Voordelig", uitleg: "Een eenvoudig model, scherp in prijs" },
-    kwaliteit: { titel: "Beste prijs-kwaliteit", uitleg: "Een gekend merk, goede verhouding prijs en kwaliteit" },
-    premium: { titel: "Premium", uitleg: "De mooiste en meest uitgebreide modellen" },
+    voordelig: { titel: "Voordeligste", uitleg: "De voordeligste van deze drie" },
+    kwaliteit: { titel: "Tussenin", uitleg: "Qua prijs tussen de twee andere" },
+    premium: { titel: "Duurste van de drie", uitleg: "De duurste van deze drie" },
   },
   wensen: [
-    // Rims indeling (29-10-2026), per niveau enkel deze toestellen:
-    //   Voordelig: alles van Nuova en de kale instapmodellen van elk merk (LG WZ/EZ, Daikin Sensira/FTXF, ME MSZ-HR, MHI ZSP, Toshiba Yukai);
-    //   Beste prijs-kwaliteit: Mitsubishi Electric (MSZ-AY), Daikin vanaf de Perfera, LG de PM-modellen (Standard Plus);
-    //   Premium: de mooiste modellen: LG H-serie (Deluxe), Artcool Mirror en Gallery (schilderij), Daikin boven de Perfera
-    //   (Stylish, Emura) en Mitsubishi Electric boven de AY (EF Premium Design, LN Diamond).
-    // De volgorde staat vast (geen automatische wissel meer); binnen elke wens is Voordelig < Beste prijs-kwaliteit < Premium.
-    // Rim (29-10-2026): "Extra stil en zuinig" enkel Mitsubishi en Daikin; "Mooi design" enkel Daikin, Mitsubishi en LG,
-    // altijd een mooie binnenunit, de voordeligste die de volgorde laat kloppen (Sensira, Perfera, Stylish).
-    { id: "prijs", vraag: "Zo voordelig mogelijk", uitleg: "Een eenvoudig toestel tegen een scherpe prijs", markeer: "voordelig",
-      voorstellen: { voordelig: "Nuova Infinity AI Smart", kwaliteit: "LG Standard Plus DualCool Special P · PZ-serie", premium: "LG Artcool AI Air Mirror" } },
-    { id: "kwaliteit", vraag: "Beste prijs-kwaliteit", uitleg: "Een gekend merk, goede verhouding prijs en kwaliteit", markeer: "kwaliteit",
-      voorstellen: { voordelig: "Daikin Sensira", kwaliteit: "Daikin Perfera", premium: "Daikin Stylish" } },
-    { id: "stil", vraag: "Extra stil en zuinig", uitleg: "Stil en zuinig in gebruik", markeer: "premium",
-      voorstellen: { voordelig: "Daikin Sensira", kwaliteit: "Mitsubishi Electric MSZ-AY Compact", premium: "Mitsubishi Electric MSZ-LN Diamond" } },
-    { id: "design", vraag: "Mooi design", uitleg: "Een toestel dat mooi in uw interieur past", markeer: "premium",
-      voorstellen: { voordelig: "Daikin Sensira", kwaliteit: "Daikin Perfera", premium: "Daikin Stylish" } },
+    // Rim (14-12-2026): bij elke wens enkel toestellen die bij die wens passen, de voordeligste eerst.
+    //   Zo voordelig mogelijk: de drie voordeligste instapmodellen, hoogstens een per merk;
+    //   Beste prijs-kwaliteit: LG Standard Plus, Mitsubishi Electric MSZ-AY, Daikin Perfera (Rims indeling van 29-10-2026);
+    //   Extra stil en zuinig: enkel Mitsubishi Electric en Daikin (MSZ-AY, Perfera, MSZ-LN Diamond);
+    //   Mooi design: enkel designmodellen van LG, Mitsubishi Electric en Daikin (Artcool Mirror, MSZ-EF, Stylish), nooit een instapmodel.
+    // kandidaten: de toestellen die bij de wens horen. volgorde: welke drie de keuzehulp toont en in welke volgorde,
+    // per combinatie van kamers ("m-m-l" = twee gemiddelde kamers en een grote; "" = alle andere combinaties).
+    // De nummers verwijzen naar kandidaten (0 = de eerste). voorstel: welk van de drie vooraf gekozen staat (0 = het eerste).
+    // Dit blok wordt gemaakt door een script buiten de site; pas het niet met de hand aan.
+    { id: "prijs", vraag: "Zo voordelig mogelijk", uitleg: "Een eenvoudig toestel tegen een scherpe prijs", voorstel: 0,
+      kandidaten: ["Nuova Infinity AI Smart", "Nuova Premium Inverter", "Nuova Stellar Inverter", "LG DualCool WZ-serie", "LG DualCool Comfort Special E · EZ-serie", "Mitsubishi Electric MSZ-HR instapreeks", "MHI ZSP Standard", "Toshiba Yukai", "Daikin Sensira", "Daikin FTXF-F"],
+      volgorde: { "": "0,3,8", "s": "0,3,5", "m": "0,3,5", "l-xl-xl": "1,3,8", "s-l-l-l-l": "1,3,8", "m-l-l-l-l": "1,3,8", "l-l-l-l-l": "1,3,8",
+        "l-xl-xl-xl-xl": "1,3,8", "s-l-xl-xl-xl-xl": "1,3,8", "m-l-xl-xl-xl-xl": "1,3,8", "l-l-l-xl-xl-xl": "1,3,8", "l-l-xl-xl-xl-xl": "1,3,8",
+        "l-xl-xl-xl-xl-xl": "1,3,8" } },
+    { id: "kwaliteit", vraag: "Beste prijs-kwaliteit", uitleg: "Een gekend merk, goede verhouding prijs en kwaliteit", voorstel: 1,
+      kandidaten: ["LG Standard Plus DualCool Special P · PZ-serie", "Mitsubishi Electric MSZ-AY Compact", "Daikin Perfera"],
+      volgorde: { "": "0,1,2", "l-xl-xl": "0,2,1", "l-l-xl-xl-xl": "0,2,1", "l-l-l-xl-xl-xl": "0,2,1", "l-l-xl-xl-xl-xl": "0,2,1" } },
+    { id: "stil", vraag: "Extra stil en zuinig", uitleg: "Stil en zuinig in gebruik", voorstel: 1,
+      kandidaten: ["Mitsubishi Electric MSZ-AY Compact", "Daikin Perfera", "Mitsubishi Electric MSZ-LN Diamond"],
+      volgorde: { "": "0,1,2", "s-s": "0,2,1", "s-m": "0,2,1", "s-l": "0,2,1", "m-m": "0,2,1", "m-l": "0,2,1", "l-l": "0,2,1", "xl-xl": "0,2,1",
+        "s-s-xl": "0,2,1", "s-m-xl": "0,2,1", "m-m-xl": "0,2,1", "l-l-l": "0,2,1", "l-xl-xl": "1,0,2", "xl-xl-xl": "0,2,1", "s-s-xl-xl": "0,2,1",
+        "s-m-xl-xl": "0,2,1", "s-xl-xl-xl": "0,2,1", "m-m-xl-xl": "0,2,1", "m-xl-xl-xl": "0,2,1", "l-xl-xl-xl": "0,2,1", "xl-xl-xl-xl": "0,2,1",
+        "s-s-l-l-xl": "0,2,1", "s-s-xl-xl-xl": "0,2,1", "s-m-xl-xl-xl": "0,2,1", "s-l-xl-xl-xl": "0,2,1", "s-xl-xl-xl-xl": "0,2,1",
+        "m-m-xl-xl-xl": "0,2,1", "m-l-xl-xl-xl": "0,2,1", "m-xl-xl-xl-xl": "0,2,1", "l-l-l-l-l": "0,2,1", "l-l-l-l-xl": "0,2,1",
+        "l-l-xl-xl-xl": "1,0,2", "xl-xl-xl-xl-xl": "0,2,1", "s-s-s-s-xl-xl": "0,2,1", "s-s-s-m-xl-xl": "0,2,1", "s-s-s-xl-xl-xl": "0,2,1",
+        "s-s-m-m-xl-xl": "0,2,1", "s-s-m-xl-xl-xl": "0,2,1", "s-s-xl-xl-xl-xl": "0,2,1", "s-m-m-m-xl-xl": "0,2,1", "s-m-m-xl-xl-xl": "0,2,1",
+        "s-m-xl-xl-xl-xl": "0,2,1", "s-l-l-l-l-l": "0,2,1", "s-l-l-l-l-xl": "0,2,1", "s-xl-xl-xl-xl-xl": "0,2,1", "m-m-m-m-xl-xl": "0,2,1",
+        "m-m-m-xl-xl-xl": "0,2,1", "m-m-xl-xl-xl-xl": "0,2,1", "m-l-l-l-l-l": "0,2,1", "m-l-l-l-l-xl": "0,2,1", "m-xl-xl-xl-xl-xl": "0,2,1",
+        "l-l-l-l-l-l": "0,2,1", "l-l-l-xl-xl-xl": "1,0,2", "l-l-xl-xl-xl-xl": "1,0,2", "xl-xl-xl-xl-xl-xl": "0,2,1" } },
+    { id: "design", vraag: "Mooi design", uitleg: "Een toestel dat mooi in uw interieur past", voorstel: 1,
+      kandidaten: ["Mitsubishi Electric MSZ-EF Premium Design", "LG Artcool AI Air Mirror", "Daikin Stylish"],
+      volgorde: { "": "1,0,2", "s": "0,1,2", "m": "0,1,2", "l": "0,1,2", "m-xl": "1,2,0", "l-xl-xl": "1,2,0", "s-s-s-l": "0,1,2", "m-m-m-m": "1,2,0",
+        "m-m-m-l": "1,2,0", "m-m-l-xl": "1,2,0", "m-m-m-m-l": "1,2,0", "s-m-l-xl-xl-xl": "1,2,0", "s-l-l-xl-xl-xl": "1,2,0",
+        "s-l-xl-xl-xl-xl": "1,2,0", "m-m-l-xl-xl-xl": "1,2,0", "m-l-l-xl-xl-xl": "1,2,0", "m-l-xl-xl-xl-xl": "1,2,0", "l-l-l-xl-xl-xl": "1,2,0",
+        "l-l-xl-xl-xl-xl": "1,2,0" } },
   ],
   toestellen: [
     { merk: "Nuova", model: "Nuova Infinity AI Smart", naam: "Infinity AI Smart", multi: "nuova-inf",
