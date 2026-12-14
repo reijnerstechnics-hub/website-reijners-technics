@@ -76,8 +76,8 @@ var RT_MULTI = [
   {
     id: "toshiba-multi",
     merk: "toshiba",
-    titel: "Toshiba multi-split",
-    past: "Toshiba multi-split buitenunit",
+    titel: "Toshiba voor 2 tot 5 kamers",
+    past: "Toshiba-buitenunit voor meerdere kamers",
     maten: [[2, "4,0", ""], [2, "5,2", ""], [3, "5,2", ""], [3, "7,5", ""], [4, "8,0", ""], [5, "10,0", ""]],
   },
 ];

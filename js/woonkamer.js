@@ -47,7 +47,7 @@
     "Daikin Perfera|": "daikin-perfera",
     "Daikin Stylish|Wit": "daikin-stylish-wit",
     "Daikin Stylish|Zwart": "daikin-stylish-zwart",
-    "Daikin Stylish|Blackwood (enkel multi-split)": "daikin-stylish-blackwood",
+    "Daikin Stylish|Blackwood (enkel bij meerdere kamers)": "daikin-stylish-blackwood",
     "Daikin Emura|Zilver": "daikin-emura-zilver",
     "Daikin Emura|Wit": "daikin-emura-wit",
     "Daikin Emura|Zwart": "daikin-emura-zwart",

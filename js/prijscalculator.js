@@ -28,7 +28,10 @@
 
   var SIZES = [
     { v: "s", t: "Klein", s: "tot 15\u00a0m²", m2: 12 },
-    { v: "m", t: "Gemiddeld", s: "15 tot 25\u00a0m²", m2: 20 },
+    // Rim (14-12-2026, vraag 163: "ja voor de zekerheid maar niet overdrijven"): een kamer van 15 tot 25 m² krijgt
+    // een toestel dat tot 25 m² aankan (2,5 kW), geen 2,0 kW meer (dat is voor een kamer tot ongeveer 22 m²).
+    // De andere groottes blijven zoals ze waren.
+    { v: "m", t: "Gemiddeld", s: "15 tot 25\u00a0m²", m2: 25 },
     { v: "l", t: "Groot", s: "25 tot 40\u00a0m²", m2: 32 },
     { v: "xl", t: "Heel groot", s: "meer dan 40\u00a0m²", m2: 48 },
   ];
@@ -409,7 +412,10 @@
         '">' +
         (on ? (state.doorKlant ? "&#10003; Gekozen" : "&#10003; Ons voorstel") : "Kies dit voorstel") +
         "</button>";
-      if (m.slug) h += '<a class="pc-vs-meer" href="#toestel-' + esc(m.slug) + '">Meer over dit toestel</a>';
+      // na het versturen blijft enkel het gekozen toestel aangeduid: een knop die niets meer doet, hoort er niet te staan
+      if (state.sent && !on) h = h.slice(0, h.lastIndexOf("<button"));
+      // de link opent het toestel met de voorgestelde maat al gekozen (bij één maat voor alle kamers)
+      if (m.slug) h += '<a class="pc-vs-meer" href="#toestel-' + esc(m.slug) + '"' + (kMin === kMax ? ' data-kw="' + kMin + '"' : "") + ">Meer over dit toestel</a>";
       h += "</div>";
     });
     h += "</div>";
@@ -447,6 +453,8 @@
   // KLIKKEN
   // =====================================================================
   root.addEventListener("click", function (e) {
+    var meer = e.target.closest("a.pc-vs-meer[data-kw]");
+    if (meer && window.rtZetKw) window.rtZetKw(meer.getAttribute("href").replace("#toestel-", ""), parseFloat(meer.getAttribute("data-kw")));
     var t = e.target.closest("button");
     if (!t || !root.contains(t)) return;
     var act = t.getAttribute("data-act");
@@ -479,6 +487,7 @@
       state.doorKlant = false;
       auto = true;
     } else if (t.hasAttribute("data-kies")) {
+      if (state.sent) return; // de aanvraag is al verstuurd: de keuze verandert niet meer
       state.gekozen = t.getAttribute("data-kies");
       state.doorKlant = true;
       save();

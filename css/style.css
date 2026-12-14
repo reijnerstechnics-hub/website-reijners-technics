@@ -13358,3 +13358,17 @@ a.ms-maat:hover {
 .pc-vs-premium {
   background: var(--surface);
 }
+
+/* TIKDOELEN op gsm en tablet minstens 44 px (controle 14-12-2026): zoekvelden, de velden van de keuzehulp en de link "Zo sluiten we aan" */
+@media (max-width: 900px) {
+  #toestel-zoek,
+  #hz-input,
+  .pc-vs-form .field input {
+    min-height: 44px;
+  }
+  figcaption a[href="#aansluitingen"] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

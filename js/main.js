@@ -149,7 +149,8 @@
   if (!isMultiPage) {
     window.addEventListener("popstate", function () {
       var info = pageForHash(location.hash);
-      setActivePage(info ? info.page : "home");
+      // een adres van een toestel dat niet (meer) bestaat: de pagina Toestellen in plaats van Home
+      setActivePage(info ? info.page : location.hash.indexOf("#toestel-") === 0 ? "toestellen" : "home");
     });
   }
 
@@ -1663,6 +1664,37 @@ function rtKwTekst(n) {
 // GEWONE TAAL (Rim, 10-12-2026: "zelfs kW vind ik al te technisch"): overal waar de klant een maat kiest,
 // staat de grootte van de kamer voorop en het vermogen (kW) klein erbij. Zelfde vuistregel als altijd:
 // ongeveer 1 kW per 10 m² (vork van 90 tot 120 W per m²); de kleinste maat past ook in een kleinere kamer.
+// Gewone taal (Rim, 10-12-2026): "multi-split" niet als los label op de site. De kaarten houden het woord
+// in hun ondertitel (de code herkent er de binnen- en buitenunits aan); bij het tonen wordt het vervangen.
+function rtGewoon(s) {
+  return String(s || "")
+    .replace(/multi-split (binnen|buiten)unit/gi, "$1unit voor meerdere kamers")
+    .replace(/voor multi-split\b/gi, "voor meerdere kamers")
+    .replace(/\bsingle-split met\b/gi, "als set met");
+}
+// waarden uit de technische fiches: één schrijfwijze voor wifi
+function rtWaarde(s) {
+  return String(s || "").replace(/Wi-?Fi/gi, function (m, i) {
+    return i === 0 ? "Wifi" : "wifi";
+  });
+}
+// Regelnamen uit de technische fiches netjes schrijven (controle 14-12-2026): "Jrlks verbruik", "dBa BIN.", WiFi/Wifi/Wi-Fi ...
+function rtRegelNaam(s) {
+  return String(s || "")
+    .replace(/\bJrlks\b/g, "Jaarlijks")
+    .replace(/\s*\(dBA\)/g, " dB(A)")
+    .replace(/\bdBa\b/g, "dB(A)")
+    .replace(/\bBIN\.|\bBINNENUNIT\b|\bBINNEN\b/g, "binnenunit")
+    .replace(/\bBUIT\.|\bBUITENUNIT\b|\bBUITEN\b/g, "buitenunit")
+    .replace(/ Rating$/, "")
+    .replace(/^Max\. Koelleiding Lengte$/, "Max. lengte koelleiding")
+    .replace(/^(Max|Min)\. ([A-Z])(?=[a-z])/, function (m, a, b) {
+      return a + ". " + b.toLowerCase();
+    })
+    .replace(/wi-?fi/gi, function (m, i) {
+      return i === 0 ? "Wifi" : "wifi";
+    });
+}
 function rtM2(n, kleinste) {
   return (kleinste ? "tot " : Math.round(n / 0.12) + " tot ") + Math.round(n / 0.09) + "\u00a0m\u00b2";
 }
@@ -1972,7 +2004,7 @@ function rtKwVoorKeuze(maten, k) {
           if (c.dataset.brand === m && past(c)) n += matenNu(c, false, null, qKw).length;
         });
       else n = aantalIn(m, state.soort);
-      t.hidden = !state.q && !n;
+      t.hidden = !n; // ook tijdens het zoeken: een merk met "0 gevonden" blijft niet staan (controle 14-12-2026)
       if (n) metIets++;
       var woord = state.soort === "meer" ? (n === 1 ? " binnenunit" : " binnenunits") : n === 1 ? " toestel" : " toestellen";
       t.querySelector(".merk-n").textContent = state.q ? n + " gevonden" : n + woord;
@@ -2122,7 +2154,7 @@ function rtKwVoorKeuze(maten, k) {
       kn.appendChild(mk("span", "ar", "\u2192"));
       kn.addEventListener("click", function (e) {
         e.preventDefault();
-        window.rtGoToOffer("nieuw", s.titel.replace(/ \(.*\)$/, "") + " (multi-split)");
+        window.rtGoToOffer("nieuw", s.titel.replace(/ \(.*\)$/, "") + " (meerdere kamers op \u00e9\u00e9n buitenunit)");
       });
       act.appendChild(kn);
       blk.appendChild(act);
@@ -2252,7 +2284,7 @@ function rtKwVoorKeuze(maten, k) {
     // op de site). Zonder typenaam staat bovenaan de reeks of de soort; bij "Meerdere kamers" staan alle soorten
     // door elkaar in één blok, daar staat de soort er altijd voor.
     var soort = soortTekst ? soortTekst.textContent.replace(/^Airco \u00b7 /, "") : "";
-    var code = rij && rij[0] ? rij[0] : sub && sub.textContent.trim() && !/\d\s*kW/i.test(sub.textContent) ? sub.textContent.trim() : "";
+    var code = rij && rij[0] ? rij[0] : sub && sub.textContent.trim() && !/\d\s*kW/i.test(sub.textContent) ? rtGewoon(sub.textContent.trim()) : "";
     if (multiAan && soort) tekst.appendChild(mk("span", "kwt-soort", soort));
     if (code) tekst.appendChild(mk("span", "kwt-art", code));
     else if (soort && !multiAan) tekst.appendChild(mk("span", "kwt-soort", soort));
@@ -2803,6 +2835,10 @@ function rtKwVoorKeuze(maten, k) {
       if (fb) fb.setAttribute("aria-expanded", "false");
     }
   }
+  function paneelOpen() {
+    var side = lijst.querySelector(".toestellen-sidebar");
+    return !!(side && side.classList.contains("v4-open"));
+  }
   catBox.addEventListener("click", function (e) {
     var b = e.target.closest(".cat-btn, .kw-btn, .reeks-btn, .label-btn, .cat-toon");
     if (!b || b.disabled) return;
@@ -2812,8 +2848,12 @@ function rtKwVoorKeuze(maten, k) {
       return;
     }
     var terug = null; // de knop die na het hertekenen de focus terugkrijgt
-    if (b.classList.contains("kw-btn")) state.kw = b.dataset.kw && b.dataset.kw !== state.kw ? b.dataset.kw : null;
-    else if (b.classList.contains("reeks-btn")) {
+    if (b.classList.contains("kw-btn")) {
+      state.kw = b.dataset.kw && b.dataset.kw !== state.kw ? b.dataset.kw : null;
+      // op de gsm blijft het paneel open, net als bij de energielabels: wie beide wil kiezen, hoeft Filter
+      // maar één keer te openen ("Toon ... toestellen" sluit het)
+      if (paneelOpen()) terug = '.kw-btn[data-kw="' + (b.dataset.kw || "") + '"]';
+    } else if (b.classList.contains("reeks-btn")) {
       // nog eens op de gekozen reeks tikken zet ze af
       state.reeks = +b.dataset.reeks === state.reeks ? null : +b.dataset.reeks;
       state.cat = "alle";
@@ -3643,6 +3683,9 @@ function rtKwVoorKeuze(maten, k) {
       });
       regels.push(["Kleur", "In " + kl.length + " kleuren" + (namen.length === kl.length ? ": " + namen.join(", ") : "") + "."]);
     }
+    if (t === "monoblock") regels.unshift(["Zonder buitenunit", "Alles zit in één toestel binnen. Er komt geen buitenunit aan de gevel."]);
+    // enkel de regel over de prijs zou een leeg blok geven (mobiele airco): dan liever geen blok
+    if (!regels.length) return null;
     regels.push(["Prijs", "Die hoort u van Rim na het gratis plaatsbezoek. U beslist pas na de offerte."]);
     var box = el("div", "td-kort");
     box.appendChild(el("h2", null, "Kort gezegd"));
@@ -3777,7 +3820,7 @@ function rtKwVoorKeuze(maten, k) {
       if (w.indexOf("-") > 0) h1.appendChild(el("span", "nw", w));
       else h1.appendChild(document.createTextNode(w));
     });
-    if (sub) h1.appendChild(el("span", "device-sub", " " + sub.textContent));
+    if (sub) h1.appendChild(el("span", "device-sub", " " + rtGewoon(sub.textContent)));
     info.appendChild(h1);
     var groep = rtGroep(card.dataset.type);
     var tags = el("div", "td-tags");
@@ -3895,7 +3938,7 @@ function rtKwVoorKeuze(maten, k) {
       var dt = el("dt");
       dt.appendChild(s[0].cloneNode(true));
       dl.appendChild(dt);
-      dl.appendChild(el("dd", null, s[s.length - 1].textContent.replace(/(\d) (?=kW|m²|dB)/g, "$1\u00a0")));
+      dl.appendChild(el("dd", null, rtGewoon(s[s.length - 1].textContent).replace(/(\d) (?=kW|m²|dB)/g, "$1\u00a0")));
     });
     techIn.appendChild(dl);
     if (dl.querySelector(".v4-tip")) techIn.appendChild(el("p", "td-note", "Bij een onderstreept woord staat een korte uitleg: tik of wijs erop."));
@@ -4046,8 +4089,8 @@ function rtKwVoorKeuze(maten, k) {
           }
           dl2.innerHTML = "";
           u.r.forEach(function (r) {
-            dl2.appendChild(el("dt", null, r[0]));
-            dl2.appendChild(el("dd", null, r[1]));
+            dl2.appendChild(el("dt", null, rtRegelNaam(r[0])));
+            dl2.appendChild(el("dd", null, rtWaarde(r[1])));
           });
           dl2.hidden = !u.r.length;
           leeg.hidden = !!u.r.length;
@@ -4223,8 +4266,10 @@ function rtKwVoorKeuze(maten, k) {
 
   // rechtstreeks openen of vernieuwen op een #toestel-... adres
   var h = location.hash.replace("#", "");
-  if (h.indexOf("toestel-") === 0 && window.rtToestelInfo(h.slice(8)) && window.goToPage) {
-    window.goToPage("toestel", true, h);
+  if (h.indexOf("toestel-") === 0 && window.goToPage) {
+    if (window.rtToestelInfo(h.slice(8))) window.goToPage("toestel", true, h);
+    // een adres van een toestel dat niet (meer) bestaat: de pagina Toestellen in plaats van Home (controle 14-12-2026)
+    else window.goToPage("toestellen", true, "toestellen");
   }
 })();
 
@@ -4322,7 +4367,7 @@ function rtKwVoorKeuze(maten, k) {
         a.appendChild(img);
       }
       var tx = el("span", "hz-tx");
-      tx.appendChild(el("b", null, naam(card)));
+      tx.appendChild(el("b", null, rtGewoon(naam(card))));
       tx.appendChild(el("small", null, uitleg(card)));
       a.appendChild(tx);
       box.appendChild(a);

@@ -111,6 +111,10 @@ De naam van de detailpagina komt uit `data-model` van de knop *Offerte voor dit 
 
 Een nieuw merk: een merkblok met kaarten, een tegel in `.merk-keuze` met het logo in `assets/img/logo-<merk>.svg`, een link in het menu onder *Toestellen*, en de naam en het logo in `RT_MERKEN` en `RT_LOGOS` bovenaan het blok *TOESTELLEN: MERK, CATEGORIE EN ZOEKEN* in `js/main.js`.
 
+### Gewone taal bij het tonen (14-12-2026)
+
+De ondertitel van een kaart (`.device-sub`) en de naam in `data-model` houden het woord "multi-split": de code herkent er de binnen- en buitenunits aan en de adressen (`#toestel-...`) hangen ervan af. **Pas die twee niet aan.** Bij het tonen vervangt `rtGewoon()` in `js/main.js` het woord ("buitenunit voor meerdere kamers", "binnenunit voor meerdere kamers"): op de tegels, in de titel van de toestelpagina, in de technische gegevens en in de zoeksuggesties op Home. Het label boven de naam (`.device-brand`) en de beschrijving (`.device-desc`) staan wel in gewone taal in `index.html` zelf. `rtRegelNaam()` en `rtWaarde()` schrijven de regels uit de technische fiches netjes ("Jaarlijks verbruik", "dB(A)", "binnenunit", altijd "wifi"); de bestanden in `assets/data/specs/` blijven zoals de scripts ze maken.
+
 ### Gegevens van de leverancier (Rim, 10-12-2026)
 
 Rim: "neem alle specificaties van alle toestellen over zoals ze staan bij Nova Air / Comfycool ... zet alles zoals Nova Air dat heeft, enkel de toestellen, niet de bouw van de website". Het aanbod (modellen, vermogens, single/multi/zakelijk, 3-fase, kleuren, typenamen) en alle technische regels komen sindsdien uit de openbare productlijsten van de leverancier: Nova Air voor LG, Mitsubishi Electric, Mitsubishi Heavy, Toshiba en Nuova, Comfycool voor Daikin (en als aanvulling per artikelnummer). **Zonder prijzen** en zonder de naam van de leverancier op de site ("volgens de leverancier").
@@ -146,6 +150,8 @@ Bovenaan de pagina *Toestellen* (`#prijs`) beantwoordt de klant drie vragen: hoe
 - *Mooi design*: enkel designmodellen van LG, Mitsubishi Electric en Daikin: LG Artcool Mirror, MSZ-EF, Daikin Stylish. Nooit een instapmodel en nooit Nuova.
 
 De volgorde (wie eerst staat) hangt af van het aantal kamers en hun grootte, omdat bij meerdere kamers ook de buitenunit meetelt. Ze is voor alle 209 combinaties (1 tot 6 kamers, vier groottes) uitgerekend met de prijslijst van de groothandel; **op de site staat enkel de volgorde, nooit een bedrag**. Het script en de lijst staan buiten de site en buiten git in `voorbeeld/keuzehulp-2026-12-14/` (`maak-keuze.py --schrijf` vervangt het blok `wensen` in `js/prijzen.js`; bovenaan dat script staat per wens welke toestellen meedoen). Daikin staat bij de groothandel zonder prijs (nagekeken op 14-12-2026, Rims vraag 168): voor Daikin geldt Rims eigen regel van 27-10-2026, de prijs van de winkel voor particulieren van dezelfde groothandel, exclusief btw. Daardoor staat de Daikin Perfera bij "Extra stil en zuinig" meestal na de Mitsubishi Electric MSZ-LN Diamond. Let op: `kaarten.py` (zie "Gegevens van de leverancier") schrijft `js/prijzen.js` opnieuw vanuit een oude versie; neem dat bestand daar nooit van over zonder daarna `maak-keuze.py --schrijf` te draaien.
+
+**Grootte van de kamer (Rim, 14-12-2026, vraag 163: "ja voor de zekerheid maar niet overdrijven"):** bij "Gemiddeld, 15 tot 25 m²" rekent de keuzehulp met 25 m² en stelt ze dus een toestel van 2,5 kW voor (vroeger 20 m² en 2,0 kW, wat voor een kamer van 23 tot 25 m² te krap is). Klein (12 m²), groot (32 m²) en heel groot (48 m²) zijn niet veranderd. `SIZES` in `js/prijscalculator.js` en in `voorbeeld/keuzehulp-2026-12-14/maak-keuze.py` moeten altijd gelijk zijn; na een wijziging `maak-keuze.py --schrijf` opnieuw draaien. "Meer over dit toestel" opent het toestel met de voorgestelde maat al gekozen; na het versturen verandert de keuze niet meer.
 
 `js/prijzen.js` (de naam is gebleven) bevat geen bedragen meer:
 
