@@ -2326,9 +2326,14 @@ function rtKwVoorKeuze(maten, k) {
           return !(w2.length > 2 && (tk.indexOf(w2) === 0 || tk.indexOf(stam) === 0));
         })
         .join(" ");
-      if (model.toLowerCase().indexOf(typeKort.toLowerCase()) === -1) model = (model ? model + " " : "") + typeKort;
+      if (model.toLowerCase().indexOf(tk) !== -1) typeKort = ""; // staat al in de naam zelf
     }
-    var naam = mk("span", "kwt-naam", (RT_MERKEN[c.dataset.brand] ? RT_MERKEN[c.dataset.brand] + " " : "") + model + (n !== null ? " " : ""));
+    var naam = mk("span", "kwt-naam", (RT_MERKEN[c.dataset.brand] ? RT_MERKEN[c.dataset.brand] + " " : "") + model + (typeKort || n !== null ? " " : ""));
+    // de typenaam in de naam staat niet vet (Rim, 14-12-2026: "niet vet gedrukt"); merk, model en vermogen wel
+    if (typeKort) {
+      naam.appendChild(mk("span", "kwt-inlijn", typeKort));
+      if (n !== null) naam.appendChild(document.createTextNode(" "));
+    }
     if (n !== null) naam.appendChild(mk("b", null, rtKwTekst(n) + "\u00a0kW"));
     tekst.appendChild(naam);
     var kw = rtKw(c);

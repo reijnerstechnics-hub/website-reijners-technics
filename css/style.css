@@ -12727,6 +12727,11 @@ a.ms-maat:hover {
 .kwt-naam b {
   white-space: nowrap;
 }
+/* de typenaam in de naam: gewoon gedrukt, niet vet (Rim, 14-12-2026) */
+.kwt-naam .kwt-inlijn {
+  font-family: var(--font-tekst);
+  font-weight: 400;
+}
 .kwt-code {
   font-size: 0.8rem;
   color: var(--muted);
