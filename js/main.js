@@ -2304,6 +2304,11 @@ function rtKwVoorKeuze(maten, k) {
         c.parentNode.insertBefore(maakTegel(c, n), c);
       });
     });
+    // de hulpkaart "Twijfelt u tussen modellen?" hoort achteraan: na "Meerdere kamers" of een zoekopdracht
+    // staan de kaarten opnieuw in het blok en zou ze anders vooraan komen (controle 14-12-2026)
+    section.querySelectorAll(".devices > .v4-help").forEach(function (h) {
+      if (h.parentNode.lastElementChild !== h) h.parentNode.appendChild(h);
+    });
     // helemaal bij het laden bestaan de adressen van de toestelpagina's nog niet: zo meteen opnieuw
     if (zonderAdres && !tegelsOpnieuw) {
       tegelsOpnieuw = true;
