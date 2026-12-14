@@ -13328,3 +13328,18 @@ a.ms-maat:hover {
     margin-top: 18px;
   }
 }
+
+/* Rim, 14-12-2026 (vraag 165): het kleine regeltje onder elke reeksnaam blijft en staat in het
+   donker goud van de site, "zodat het er toch uit springt"; op de tegels krijgen de grootte van
+   de kamer (m2) en de regel met het vermogen (kW) dezelfde kleur. */
+.reeks-btn small {
+  font-weight: 700;
+  color: var(--gold-text);
+}
+.kwt-kamer-maat,
+.kwt-type {
+  color: var(--gold-text);
+}
+.kwt-type {
+  font-weight: 700;
+}
