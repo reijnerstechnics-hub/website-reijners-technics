@@ -1883,7 +1883,9 @@ function rtKwVoorKeuze(maten, k) {
   var ZAAK = ["cassette", "kanaal", "plafond", "zuil"];
   cards.forEach(function (c) {
     var b = c.querySelector(".device-brand");
-    c._zaak = ZAAK.indexOf(c.dataset.type) !== -1 || /commercieel/i.test(b ? b.textContent : "");
+    // Rim, 14-12-2026: "bij zakelijk moeten de wandmodellen volledig weg". Een wandmodel hoort dus nooit bij
+    // Zakelijk, ook niet met "(commercieel)" in het label; het staat bij "Eén kamer" tussen de wandmodellen.
+    c._zaak = ZAAK.indexOf(c.dataset.type) !== -1 || (c.dataset.type !== "wand" && /commercieel/i.test(b ? b.textContent : ""));
   });
   function inSoort(c, s) {
     var t = c.dataset.type;
