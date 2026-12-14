@@ -367,9 +367,8 @@
     h +=
       '<p class="pc-vs-intro">Voor ' +
       (list.length === 1 ? "1 kamer (" + esc(list[0].sizeLbl) + ")" : list.length + " kamers") +
-      ". Drie toestellen voor \u201c" +
-      esc(w.vraag.charAt(0).toLowerCase() + w.vraag.slice(1)) +
-      "\u201d, de voordeligste eerst. Kies het toestel dat u aanspreekt; Rim bespreekt het graag met u en geeft u de prijs na het gratis plaatsbezoek.</p>";
+      // Rim (14-12-2026): niet zeggen dat de voordeligste eerst staat, wel dat dit ons advies is
+      ". Op basis van uw antwoorden denken wij dat deze toestellen het best bij u passen. Het toestel dat wij u aanraden, is al aangeduid. Spreekt een ander u meer aan? Kies dan dat toestel.</p>";
 
     h += '<div class="pc-vs-grid">';
     NIVEAUS.forEach(function (nv) {
@@ -385,7 +384,7 @@
       var kMin = Math.min.apply(null, kws),
         kMax = Math.max.apply(null, kws);
       h += '<div class="pc-vs' + (on ? " on" : "") + " pc-vs-" + nv + '">';
-      // Rim (14-12-2026, vraag 171): geen naam boven de toestellen; de zin erboven zegt dat de voordeligste eerst staat.
+      // Rim (14-12-2026, vraag 171): geen naam boven de toestellen. De voordeligste staat wel nog altijd eerst.
       if (m.img) h += '<div class="pc-vs-ph"><img src="' + esc(m.img) + '" alt="' + esc(m.cfg.model) + '" loading="lazy"></div>';
       h += '<div class="pc-vs-merk">' + esc(m.cfg.merk) + "</div>";
       h += '<h3 class="pc-vs-naam">' + esc(m.cfg.naam) + "</h3>";

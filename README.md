@@ -136,7 +136,7 @@ Rim: "neem alle specificaties van alle toestellen over zoals ze staan bij Nova A
 
 **Sinds 6-11-2026 staan er geen prijzen voor toestellen of plaatsingen op de site** (Rim: "de prijs wordt besproken na het plaatsbezoek"; later komt er misschien een eigen groothandel met een prijslijst voor bedrijven). Zet nergens opnieuw een bedrag. Enkel onderhoud (€ 100 tot € 150 excl. btw) staat er nog (Rims keuze, vraag 100).
 
-Bovenaan de pagina *Toestellen* (`#prijs`) beantwoordt de klant drie vragen: hoeveel kamers, hoe groot elke kamer is en wat hij het belangrijkst vindt. Daarna krijgt hij drie toestellen naast elkaar die bij zijn wens passen, **de voordeligste eerst** (zonder naam erboven: Rims keuze, vraag 171), elk met merk, model, foto, opstelling en vermogen, zonder bedrag. De klant kiest een voorstel en laat zijn naam, telefoonnummer en gemeente achter.
+Bovenaan de pagina *Toestellen* (`#prijs`) beantwoordt de klant drie vragen: hoeveel kamers, hoe groot elke kamer is en wat hij het belangrijkst vindt. Daarna krijgt hij drie toestellen naast elkaar die bij zijn wens passen, **de voordeligste eerst** (zonder naam erboven en zonder dat het erbij staat: Rims keuzes van 14-12-2026; de zin erboven is "Op basis van uw antwoorden denken wij dat deze toestellen het best bij u passen. Het toestel dat wij u aanraden, is al aangeduid. ..."), elk met merk, model, foto, opstelling en vermogen, zonder bedrag. De klant kiest een voorstel en laat zijn naam, telefoonnummer en gemeente achter.
 
 **Welke toestellen bij welke wens (Rim, 14-12-2026: "bij iedere optie de juiste toestellen ... niet bij mooi design een Nuova"):**
 
